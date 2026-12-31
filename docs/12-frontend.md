@@ -19,29 +19,39 @@ src/
 
 ```
 App
+├── AccessGate
 ├── OnboardingGuide
 ├── TextSelector
 │   ├── TextGenerator
 │   └── AozoraSelector
 │       └── AozoraFullTextModal
 ├── SentenceReader
+│   ├── StepReader
+│   ├── MarkedText
 │   ├── QuestionPanel
+│   │   └── AnswerInputs
 │   └── FeedbackPanel
 ├── ResultSummary
+├── ReviewNotebook（MarkedText・QuestionPanel・FeedbackPanelも使う）
 └── GrowthDashboard
     └── RadarChart
 ```
 
 | ファイル | 役割 |
 |---|---|
-| `TextSelector.jsx` | テキスト選択画面。サンプルと自分で入力のタブも担当 |
+| `AccessGate.jsx` | 合言葉の入力 |
+| `TextSelector.jsx` | テキスト選択画面。出題の設定と、サンプル・自分で入力のタブも担当 |
 | `TextGenerator.jsx` | AIによる文章生成。SSEの受信と表示 |
 | `AozoraSelector.jsx` | 青空文庫の検索・抜粋設定・プレビュー |
 | `AozoraFullTextModal.jsx` | 全文から抜粋の開始位置を選ぶ |
 | `SentenceReader.jsx` | 精読画面。縦書き・文字サイズ・音読の操作欄と語句の説明も含む |
+| `StepReader.jsx` | 一文ずつ読む表示と着眼点 |
+| `MarkedText.jsx` | 下線部・空欄・ルビ・根拠の強調を含む本文の表示 |
+| `AnswerInputs.jsx` | 選択・複数選択・内容一致・並べ替えの回答欄 |
+| `ReviewNotebook.jsx` | 復習ノートの一覧と解き直し |
 | `QuestionPanel.jsx` | 設問の表示、回答、ヒント、未回答の確認、文字数カウンター |
 | `FeedbackPanel.jsx` | 採点結果 |
-| `ResultSummary.jsx` | 結果と講評。成長記録の保存も行う |
+| `ResultSummary.jsx` | 結果と講評。成長記録と復習ノートへの保存も行う |
 | `GrowthDashboard.jsx` | 成長記録画面 |
 | `RadarChart.jsx` | SVGのレーダーチャート。複数データの重ね描きに対応 |
 | `OnboardingGuide.jsx` | 使い方ガイド（全5ステップ、練習問題つき） |
@@ -60,6 +70,12 @@ App
 | ファイル | 役割 |
 |---|---|
 | `textUtils.js` | 文の分割、下線部・ルビ記法の解析（[データ形式](11-data-formats.md#本文の記法)） |
+| `questionFormats.js` | 出題形式の一覧、回答済みの判定、正誤の判定、表示用の文字列（サーバーと共用） |
+| `questionSettings.js` | 出題形式の設定の保存 |
+| `weakSkills.js` | 苦手なスキルの判定と、多めに出題する設定の保存 |
+| `reviewNotes.js` | 復習ノートの保存と、復習日の計算 |
+| `readingCues.js` | 一文ずつ読むときの着眼点 |
+| `api.js` | 合言葉を付けたAPI呼び出し |
 | `prepareReadingApi.js` | `/api/prepare-reading` の呼び出し。失敗時は予備の設問を返し、例外は投げない |
 | `growthHistory.js` | 成長記録の読み込み・保存・集計・削除 |
 
@@ -73,8 +89,9 @@ App
 
 ## 変更時の注意
 
+- **出題形式を増やすとき**：`questionFormats.js`（一覧・回答済み・判定・表示）、`lib/prepareQuestions.js`（AIへの指示・例・検証）、`QuestionPanel.jsx` と `AnswerInputs.jsx`（回答欄）を揃え、`test/questions.test.js` にテストを足す
 - **カテゴリを変えるとき**：`skillCategories.js` に加えて、`server.js` の設問作成プロンプトも変更する
 - **難易度を変えるとき**：`TextGenerator.jsx` と `AozoraSelector.jsx` の `DIFFICULTY_OPTIONS`、`AozoraSelector.jsx` の `QUESTION_COUNT_BY_DIFFICULTY`、`server.js` の `difficultyGuide` と `diffGuide` を揃える
-- **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプトおよび `reconcileMarkers` を揃える
+- **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプト、`lib/prepareQuestions.js`、`MarkedText.jsx` を揃える
 - **開発時の二重呼び出し**：StrictModeにより、`npm run dev` では総評と全文取得のAPIが2回呼ばれる。本番ビルドでは起きない
-- **未使用のexport**：`clearHistory`・`getCategoryLabel`・`DEFAULT_CATEGORY` は現在どこからも使われていない
+- **未使用のexport**：`clearHistory`・`DEFAULT_CATEGORY` は現在どこからも使われていない

@@ -4,8 +4,13 @@ import rateLimit from 'express-rate-limit';
 import Anthropic from '@anthropic-ai/sdk';
 import AdmZip from 'adm-zip';
 import iconv from 'iconv-lite';
+import { createHash, timingSafeEqual } from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { finalizePreparedReading, buildFormatInstructions, buildFormatExamples } from './lib/prepareQuestions.js';
+import { QUESTION_FORMATS, formatAnswer, gradeAnswer, isAutoGraded } from './src/utils/questionFormats.js';
+import { BLANK_PATTERN, toPlainText } from './src/utils/textUtils.js';
+import { SKILL_CATEGORIES } from './src/data/skillCategories.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -34,6 +39,41 @@ const lightLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'リクエストが多すぎます。しばらく待ってから再度お試しください。' },
+});
+
+// 合言葉の確認用のレート制限（総当たりを防ぐ）
+const accessLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'リクエストが多すぎます。しばらく待ってから再度お試しください。' },
+});
+
+// 合言葉による利用制限。ACCESS_CODEが未設定なら制限しない
+const ACCESS_CODE = process.env.ACCESS_CODE?.trim() || null;
+
+function hasValidAccessCode(req) {
+  if (!ACCESS_CODE) return true;
+  let given;
+  try {
+    // ヘッダーには日本語を直接入れられないため、クライアントがURLエンコードして送る
+    given = decodeURIComponent(req.get('x-access-code') ?? '');
+  } catch {
+    return false;
+  }
+  const hash = (text) => createHash('sha256').update(text).digest();
+  return timingSafeEqual(hash(given), hash(ACCESS_CODE));
+}
+
+// AIを呼び出すAPIに付ける。レート制限の後に置き、誤った合言葉の試行も回数に数える
+function requireAccess(req, res, next) {
+  if (hasValidAccessCode(req)) return next();
+  res.status(401).json({ error: '合言葉が必要です' });
+}
+
+app.get('/api/access', accessLimiter, (req, res) => {
+  res.json({ required: ACCESS_CODE !== null, granted: hasValidAccessCode(req) });
 });
 
 // Express 4は非同期ハンドラーの例外を捕捉せず、未処理のままだとプロセスごと終了する。
@@ -254,7 +294,7 @@ app.get('/api/aozora-fulltext', lightLimiter, asyncRoute(async (req, res) => {
 }));
 
 // AIによる抜粋作成（原文はそのまま抜き出し、必要な場合のみリード文を付す）
-app.post('/api/aozora-excerpt', aiLimiter, asyncRoute(async (req, res) => {
+app.post('/api/aozora-excerpt', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
   const { workId, difficulty, sentenceCount, startMode, startText, startOffset } = req.body;
 
   try {
@@ -340,11 +380,20 @@ ${startInstruction}
 }));
 
 // 精読準備：下線部マーキング + 全文を通した問題生成
-app.post('/api/prepare-reading', aiLimiter, asyncRoute(async (req, res) => {
-  const { content, title, difficulty, questionCount, leadText } = req.body;
+app.post('/api/prepare-reading', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+  const { content, title, difficulty, questionCount, leadText, focusCategories, formats: requestedFormats } = req.body;
 
   const resolvedDifficulty = levelMap[difficulty] ?? difficulty ?? '中学3年生';
   const guide = difficultyGuide[resolvedDifficulty] ?? '中学3年生向けの標準的な読解問題。';
+  // 出題する形式。指定がない、または有効なものがなければすべての形式を使う
+  const allFormats = QUESTION_FORMATS.map((f) => f.key);
+  const chosenFormats = allFormats.filter((f) => Array.isArray(requestedFormats) && requestedFormats.includes(f));
+  const formats = chosenFormats.length > 0 ? chosenFormats : allFormats;
+  // 利用者の苦手なスキル。プロンプトに入るため、定義済みのカテゴリだけを受け付ける
+  const focus = SKILL_CATEGORIES.filter((c) => Array.isArray(focusCategories) && focusCategories.includes(c.key));
+  const focusInstruction = focus.length === 0 ? '' : `
+   ・この生徒は次のスキルが苦手なため、これらを測る設問を優先し、合わせて全体の半数程度にすること: ${focus.map((c) => `"${c.key}"（${c.label}）`).join('、')}
+   ・ただし文章の内容に合わないスキルの設問は無理に作らず、残りの設問では他のcategoryも含めること`;
   const countInstruction = questionCount ? `ちょうど${questionCount}問` : '4〜6問';
 
   const prompt = `あなたは日本語読解教育の専門家です。以下の文章を精読練習用に加工し、問題を作成してください。
@@ -358,15 +407,16 @@ ${content}
 【難易度】${resolvedDifficulty}（${guide}）
 
 【指示】
-1. 文章中の重要な語句・表現を4〜6箇所選び、「【①語句】」「【②語句】」...の形式でマーキングしてください
+1. 下線部を付けて問う語句・表現を1〜3箇所選び、「【①語句】」「【②語句】」...の形式でマーキングしてください
    ・マーキングは文章の流れを変えずに語句をそのまま囲むこと
    ・丸数字は①②③④⑤⑥のみ使用すること
    ・マーキングは【文章本文】の範囲内のみに行い、リード文には行わないこと
+   ・下線部以外の形式の設問も十分に作れるよう、マーキングの数は設問数の半分以下に抑えること
    ・マーキングした語句は必ずすべて、対応する設問（questionsのmarkerRefでその番号を参照するもの）を作成すること。設問にしない語句にはマーキングしないこと
 2. マークした語句を参照した問題と、文章全体を通した問題を合わせて${countInstruction}作成してください
    ・「下線部①の〜とはどういう意味か」などの語句問題
    ・文章全体の主旨・筆者の意図・論理構造・段落の役割など
-   ・難易度に応じた問い方にすること（低学年は選択肢多め、高学年は記述多め）
+   ・難易度に応じた問い方にすること（低学年は選ぶ形式を多め、高学年は抜き出しや記述を多め）
    ・各設問には、その設問がどの読解スキルを測るかを示す"category"を必ず次のいずれか1つで指定してください
      - "main_idea"（主旨・要点把握）
      - "vocabulary"（語句・語彙理解）
@@ -374,16 +424,13 @@ ${content}
      - "structure"（論理構造・段落関係の把握）
      - "emotion"（心情・意図の読み取り）
      - "expression"（記述・要約力）
-   ・設問全体でカテゴリーが偏りすぎないよう、できるだけ多様なcategoryを含めること
-3. 選択肢（radio）は3〜5個程度
-   ・正解は必ず1つだけにし、他の選択肢は本文に照らして明確に誤りとなるようにすること
-   ・正解の選択肢の文を、optionsから一字一句そのまま書き写してcorrectAnswerに設定すること
-   ・正解の並び順が特定の位置に偏らないようにすること
-   ・選択肢には番号や記号を付けず、同じ内容の選択肢を重複させないこと
-4. 記述問題（text）のうち1問以上は、文字数を指定した設問にしてください
-   ・例:「〜を40字以内で説明しなさい」「〜を30〜40字でまとめなさい」
-   ・その場合は質問文に文字数条件を明記し、charLimitフィールドに具体的な数値を設定すること
-   ・文字数指定のない記述問題はcharLimitをnullにすること
+   ・設問全体でカテゴリーが偏りすぎないよう、できるだけ多様なcategoryを含めること${focusInstruction}
+3. 設問の形式は次の中から選び、できるだけ多くの種類を組み合わせてください（同じ形式だけに偏らせない）
+${buildFormatInstructions(formats)}
+4. すべての形式に共通の条件
+   ・正解は本文だけを根拠に決まり、正解以外は本文に照らして明確に誤りとなるようにすること
+   ・正解の位置が特定の場所に偏らないようにすること
+   ・選択肢・項目・文には番号や記号を付けず、同じ内容を重複させないこと
 5. ルビは「漢字《かんじ》」の形式でmarkedContent内の該当箇所に直接埋め込んでください。ただし振りすぎないよう、対象は次のいずれかに該当するものだけに厳しく絞ること
    ・その学年の教育漢字・常用漢字の学習範囲を明らかに超える漢字（学年より2〜3学年以上上で習う漢字など）
    ・音読み・訓読み以外の特殊な読み方（熟字訓、当て字、人名・地名の特殊読みなど）
@@ -398,41 +445,14 @@ ${content}
    ・①〜⑩でマーキングして意味を問う設問にしている語句は、annotationsには含めないこと（設問と注釈で意味の説明が重複しないようにする）
    ・「午后」「兎に角」「所謂」のような旧字体・古い漢字表記や、現代ではあまり使われない言い回しが含まれる場合は積極的に取り上げ、現代での表記・言い方を示すこと（例:「午后」→「午後のこと」）
    ・explanationは10〜20字程度の短い言い換えのみとし、詳しい説明や背景解説は書かないこと
-   ・本文（markedContent）には注釈番号などは一切埋め込まないこと。本文への追加はマーキングとルビのみ
+   ・本文（markedContent）には注釈番号などは一切埋め込まないこと。本文への追加はマーキングとルビと、空欄補充の記号だけにすること
+   ・空欄補充で隠した語句はannotationsに含めないこと
 
 以下のJSON形式のみで返してください（説明不要）:
 {
-  "markedContent": "【①重要語句】やルビ「漢字《かんじ》」を埋め込んだ文章本文（改行なし、元の文章と同じ構造）",
+  "markedContent": "【①重要語句】やルビ「漢字《かんじ》」、空欄補充の記号を埋め込んだ文章本文（改行なし、元の文章と同じ構造）",
   "questions": [
-    {
-      "id": "q1",
-      "type": "text",
-      "question": "下線部①の「語句」とはどういう意味ですか？",
-      "hint": "ヒント（不要ならnull）",
-      "markerRef": 1,
-      "charLimit": null,
-      "category": "vocabulary"
-    },
-    {
-      "id": "q2",
-      "type": "radio",
-      "question": "この文章全体で筆者が最も言いたいことはどれですか？",
-      "hint": null,
-      "options": ["選択肢1", "選択肢2", "選択肢3"],
-      "correctAnswer": "選択肢2",
-      "markerRef": null,
-      "charLimit": null,
-      "category": "main_idea"
-    },
-    {
-      "id": "q3",
-      "type": "text",
-      "question": "この文章の要旨を40字以内でまとめなさい。",
-      "hint": null,
-      "markerRef": null,
-      "charLimit": { "min": null, "max": 40 },
-      "category": "expression"
-    }
+${buildFormatExamples(formats)}
   ],
   "annotations": [
     { "term": "難しい語句", "explanation": "その学年向けのやさしい説明" }
@@ -450,65 +470,12 @@ ${content}
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error('JSON not found');
     const data = JSON.parse(match[0]);
-    const { markedContent, questions } = reconcileMarkers(data.markedContent, normalizeQuestions(data.questions));
-    res.json({ ...data, markedContent, questions });
+    res.json(finalizePreparedReading(data, content, formats));
   } catch (err) {
     console.error('prepare-reading error:', err);
     res.status(500).json({ error: '問題準備に失敗しました' });
   }
 }));
-
-// AIが作った設問を整える。IDを振り直し、選択問題は重複・空の選択肢を除く。
-// 正解が選択肢の中にない場合はnullにし、採点時に選択肢の中から決める
-function normalizeQuestions(questions) {
-  if (!Array.isArray(questions)) return questions;
-  const normalized = questions.flatMap((q) => {
-    if (q.type !== 'radio') return [q];
-    const rawOptions = (Array.isArray(q.options) ? q.options : []).map((o) => String(o ?? '').trim());
-    const options = [...new Set(rawOptions.filter(Boolean))];
-    const answer = String(q.correctAnswer ?? '').trim();
-    if (options.length < 2) return []; // 選択問題として成立しない
-    return [{ ...q, options, charLimit: null, correctAnswer: options.includes(answer) ? answer : null }];
-  }).map((q, i) => ({ ...q, id: `q${i + 1}` }));
-  if (normalized.length === 0) throw new Error('有効な設問がありません');
-  return normalized;
-}
-
-// AIがマーキングした①〜⑩のうち、どの設問からも参照されていないものを本文から取り除き、
-// 残ったマーカーを①から連番に振り直す（設問のmarkerRefも合わせて付け替える）。
-// プロンプト指示だけではAIの出力ミスを完全には防げないため、サーバー側で保証する
-function reconcileMarkers(markedContent, questions) {
-  const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
-  if (!markedContent) return { markedContent, questions };
-
-  const usedRefs = new Set((questions ?? []).map((q) => q.markerRef).filter((r) => r != null));
-
-  const markerMap = new Map(); // 元の番号 -> 新しい番号（未使用なら null）
-  let nextNumber = 1;
-  const findRegex = /【([①②③④⑤⑥⑦⑧⑨⑩])([^】]+)】/g;
-  let match;
-  while ((match = findRegex.exec(markedContent)) !== null) {
-    const oldNumber = CIRCLED.indexOf(match[1]) + 1;
-    if (!markerMap.has(oldNumber)) {
-      markerMap.set(oldNumber, usedRefs.has(oldNumber) ? nextNumber++ : null);
-    }
-  }
-
-  const newMarkedContent = markedContent.replace(
-    /【([①②③④⑤⑥⑦⑧⑨⑩])([^】]+)】/g,
-    (full, circle, word) => {
-      const newNumber = markerMap.get(CIRCLED.indexOf(circle) + 1);
-      return newNumber == null ? word : `【${CIRCLED[newNumber - 1]}${word}】`;
-    }
-  );
-
-  const newQuestions = (questions ?? []).map((q) => {
-    if (q.markerRef == null) return q;
-    return { ...q, markerRef: markerMap.get(q.markerRef) ?? null };
-  });
-
-  return { markedContent: newMarkedContent, questions: newQuestions };
-}
 
 // 文字数指定の条件を満たしているかチェック
 function checkCharLimit(charLimit, text) {
@@ -516,7 +483,8 @@ function checkCharLimit(charLimit, text) {
   const len = (text ?? '').length;
   const { min, max } = charLimit;
   const ok = (min == null || len >= min) && (max == null || len <= max);
-  const label = min != null && max != null
+  const label = min != null && min === max ? `${min}字`
+    : min != null && max != null
     ? `${min}〜${max}字`
     : max != null ? `${max}字以内`
     : `${min}字以上`;
@@ -592,44 +560,56 @@ function formatOptions(options) {
   return options.map((o, i) => `${i + 1}. ${o}`).join('\n');
 }
 
+// 根拠として返された文が本当に本文にあるかを確かめる。なければnull（誤った根拠は表示しない）
+function verifyEvidence(evidence, content) {
+  if (typeof evidence !== 'string') return null;
+  const plain = (text) => toPlainText(text).replace(/\[\s*[A-Z]：([^\]]+?)\s*\]/g, '$1').replace(/\s/g, '');
+  const quote = plain(evidence).replace(/^「(.*)」$/, (full, inner) => (plain(content).includes(full) ? full : inner));
+  return quote.length >= 4 && plain(content).includes(quote) ? quote : null;
+}
+
 // AIが選択肢を書き写すときに付けがちな番号や「」を除く（比較用）
 function stripOptionDecoration(text) {
   return String(text ?? '').trim().replace(/^\d+[.．]\s*/, '').replace(/^「(.*)」$/s, '$1').trim();
 }
 
 // 全文を通したフィードバック生成
-app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
+app.post('/api/feedback', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
   const { content, title, questions, answers, leadText } = req.body;
   if (!Array.isArray(questions)) return res.status(400).json({ error: '設問の形式が正しくありません' });
+
+  // AIには空欄に入る語句も見せ、解説や根拠を正しく書けるようにする
+  const promptContent = String(content ?? '').replace(BLANK_PATTERN, '[ $1：$2 ]');
 
   // AIの正誤判定に頼らず、文字数指定の設問は事前にチェックしておく
   const charChecks = {};
   for (const q of questions) {
-    if (q.type === 'radio') continue;
+    if (isAutoGraded(q)) continue;
     const check = checkCharLimit(q.charLimit, answers?.[q.id]);
     if (check) charChecks[q.id] = check;
   }
 
   try {
-    // 選択問題の正解は選択肢の中から先に確定させ、正誤もプログラムで判定する（AIには解説だけを任せる）
-    const radioAnswers = Object.fromEntries(await Promise.all(
-      questions.filter((q) => q.type === 'radio').map(async (q) => [
-        q.id,
-        q.options.includes(q.correctAnswer)
-          ? q.correctAnswer
-          : await resolveCorrectOption(q, title, content, leadText),
-      ])
+    // 記述以外は正解と正誤を先にプログラムで確定する（AIには解説だけを任せる）
+    const autoResults = Object.fromEntries(await Promise.all(
+      questions.filter(isAutoGraded).map(async (q) => {
+        const correctAnswer = q.type === 'radio' && !q.options.includes(q.correctAnswer)
+          ? await resolveCorrectOption(q, title, promptContent, leadText)
+          : q.correctAnswer;
+        return [q.id, {
+          correct: gradeAnswer({ ...q, correctAnswer }, answers?.[q.id]),
+          actual: formatAnswer(q, correctAnswer),
+        }];
+      })
     ));
 
     const answersText = questions.map((q, i) => {
-      if (q.type === 'radio') {
-        const isCorrect = answers?.[q.id] === radioAnswers[q.id];
-        return `Q${i + 1}（id: ${q.id}・選択問題）. ${q.question}
-   選択肢:
-${formatOptions(q.options)}
-   正解: 「${radioAnswers[q.id]}」
-   回答: 「${answers?.[q.id] || '（未回答）'}」
-   [判定: ${isCorrect ? '正解' : '不正解'}（確定済み。変更しないこと）]`;
+      if (isAutoGraded(q)) {
+        const { correct, actual } = autoResults[q.id];
+        return `Q${i + 1}（id: ${q.id}・判定済み）. ${q.question}
+${q.options ? `   選択肢・項目:\n${formatOptions(q.options)}\n` : ''}   正解: 「${actual}」
+   回答: 「${formatAnswer(q, answers?.[q.id]) || '（未回答）'}」
+   [判定: ${correct ? '正解' : '不正解'}（確定済み。変更しないこと）]`;
       }
       const check = charChecks[q.id];
       let note = '';
@@ -646,8 +626,8 @@ ${formatOptions(q.options)}
 
 【文章タイトル】${title}
 ${leadText ? `\n【リード文（本文の前置き）】\n${leadText}\n` : ''}
-【文章本文（下線部マーキング済み）】
-${content}
+【文章本文（下線部マーキング済み。[ A：語句 ]は空欄補充で隠した箇所と、その正解）】
+${promptContent}
 
 【問題と回答】
 ${answersText}
@@ -655,8 +635,9 @@ ${answersText}
 【評価方針】
 ・記述問題は完全一致でなくても、意味が合っていれば正解とする
 ・下線部に関する問いは、文脈から意味を正しく読み取れているか評価する
-・選択問題は正解と判定が確定している。correctには判定を、actualには正解の選択肢をそのまま書き、commentはその判定と正解に沿って、本文を根拠に説明する。他の選択肢を正解とするような説明はしないこと
+・「判定済み」の問題は正解と判定が確定している。correctには判定を、actualには正解をそのまま書き、commentはその判定と正解に沿って、本文を根拠に説明する。別の答えを正解とするような説明はしないこと
 ・各問いへのコメントは励ましを含む1文で
+・evidenceには、正解の根拠となる箇所を文章本文から1文だけ、一字一句そのまま書き写すこと。【①】などの記号と《》のふりがなは除くこと。特定の1文に絞れない問い（文章全体の要旨など）はnullにすること
 ・文字数条件が指定されている設問のactual（模範解答）は、必ずその条件の文字数に収まるように書くこと。条件を無視して長い/短い模範解答を書かないこと
 
 以下のJSON形式のみで返答してください（説明不要）:
@@ -666,6 +647,7 @@ ${answersText}
       "id": "q1",
       "correct": true,
       "actual": "正解の答え（または正解の方向性）",
+      "evidence": "根拠となる本文の1文（絞れない場合はnull）",
       "comment": "この問いについての短いコメント（1文）"
     }
   ],
@@ -687,24 +669,27 @@ ${answersText}
 
     // AIの判定を鵜呑みにせず、文字数NGの設問は強制的に誤答扱いにする
     // また、模範解答（actual）が文字数条件を無視していた場合はその設問だけ作り直す
-    // 選択問題は、AIの応答にかかわらず確定済みの正解と判定で上書きする
+    // 記述以外は、AIの応答にかかわらず確定済みの正解と判定で上書きする
     const feedbackItems = await Promise.all(questions.map(async (q) => {
       const item = itemById.get(q.id);
 
-      if (q.type === 'radio') {
-        const actual = radioAnswers[q.id];
-        const correct = answers?.[q.id] === actual;
+      if (isAutoGraded(q)) {
+        const { correct, actual } = autoResults[q.id];
         // AIが別の判定をしていた場合、コメントも矛盾している可能性が高いため差し替える
-        const consistent = item?.comment && item.correct === correct && stripOptionDecoration(item.actual) === stripOptionDecoration(actual);
+        // （複数の項目からなる正解は書き方が揺れるため、正解の文字列は1つだけの形式で比べる）
+        const sameAnswer = Array.isArray(q.correctAnswer) || stripOptionDecoration(item?.actual) === stripOptionDecoration(actual);
+        const consistent = item?.comment && item.correct === correct && sameAnswer;
         const comment = consistent
           ? item.comment
           : correct ? '正解です。本文の内容を正しく読み取れています。'
-          : `正解は「${actual}」です。本文に戻って、根拠となる箇所を確かめてみましょう。`;
-        return { id: q.id, correct, actual, comment };
+          : '模範解答と本文を見比べて、根拠となる箇所を確かめてみましょう。';
+        // 食い違った応答の根拠は、別の答えの根拠である可能性があるため使わない
+        const evidence = consistent ? verifyEvidence(item.evidence, content) : null;
+        return { id: q.id, correct, actual, comment, evidence };
       }
 
       if (!item) return null;
-      let result = item;
+      let result = { ...item, evidence: verifyEvidence(item.evidence, content) };
 
       const userCheck = charChecks[item.id];
       if (userCheck && !userCheck.ok) {
@@ -718,7 +703,7 @@ ${answersText}
       if (q.charLimit) {
         const actualCheck = checkCharLimit(q.charLimit, result.actual);
         if (actualCheck && !actualCheck.ok) {
-          const regenerated = await regenerateModelAnswer(q.question, actualCheck.label, title, content, leadText);
+          const regenerated = await regenerateModelAnswer(q.question, actualCheck.label, title, promptContent, leadText);
           if (regenerated) {
             result = { ...result, actual: regenerated };
           }
@@ -736,13 +721,13 @@ ${answersText}
 }));
 
 // セッション終了後の総評生成
-app.post('/api/summary', aiLimiter, asyncRoute(async (req, res) => {
+app.post('/api/summary', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
   const { title, content, result, leadText } = req.body;
   if (!result || typeof result !== 'object') return res.status(400).json({ error: '採点結果の形式が正しくありません' });
 
   const questionLog = (result.questions ?? []).map((q, i) => {
     const fi = (result.feedbackItems ?? []).find((f) => f.id === q.id);
-    return `Q${i + 1}. ${q.question}\n   回答: 「${result.answers?.[q.id] || 'なし'}」 / 正解: 「${fi?.actual || '—'}」 / ${fi?.correct ? '○' : '×'}\n   コメント: ${fi?.comment || '—'}`;
+    return `Q${i + 1}. ${q.question}\n   回答: 「${formatAnswer(q, result.answers?.[q.id]) || 'なし'}」 / 正解: 「${fi?.actual || '—'}」 / ${fi?.correct ? '○' : '×'}\n   コメント: ${fi?.comment || '—'}`;
   }).join('\n\n');
 
   const prompt = `以下は生徒が「${title}」という文章全体を精読した結果です。
@@ -780,7 +765,7 @@ ${questionLog}
 }));
 
 // 文章生成（ストリーミング SSE）
-app.post('/api/generate-text', aiLimiter, asyncRoute(async (req, res) => {
+app.post('/api/generate-text', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
   const { theme, sentenceCount, difficulty } = req.body;
 
   res.setHeader('Content-Type', 'text/event-stream');

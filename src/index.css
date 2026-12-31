@@ -2519,3 +2519,305 @@ rt {
   border-top: 1.5px solid var(--border);
   padding-top: 14px;
 }
+
+/* ===== 根拠の強調 ===== */
+.evidence-sentence {
+  background: var(--warning-light);
+  box-shadow: 0 0 0 2px var(--warning-light);
+}
+
+.feedback-evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  padding-left: 10px;
+  border-left: 3px solid var(--warning);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+/* ===== 一文ずつ読むモード ===== */
+.reading-style-toggle {
+  width: fit-content;
+  margin-top: 12px;
+}
+
+.step-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.step-sentence {
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+.step-sentence-current {
+  opacity: 1;
+  background: var(--warning-light);
+}
+
+.step-cues {
+  border-left: 3px solid var(--primary);
+  padding: 6px 16px;
+  min-height: 110px;
+  font-size: 0.9rem;
+}
+
+.step-cues-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.step-cues ul {
+  padding-left: 18px;
+}
+
+.step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.step-nav .btn-secondary:disabled,
+.gen-actions .btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.step-count {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+}
+
+/* ===== 復習ノート ===== */
+.header-badge {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 0 0.4em;
+  background: var(--primary);
+  text-align: center;
+}
+
+.review-lead {
+  font-size: 0.9rem;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+}
+
+.review-item-due {
+  border-color: var(--primary);
+}
+
+.review-item-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.review-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.review-item-actions button {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.review-saved-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+}
+
+/* ===== 苦手なスキルの出題 ===== */
+.focus-weak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    flex-wrap: wrap;
+  }
+  .header-dashboard-btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+  .review-item,
+  .review-saved-note {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ===== 設問の形式 ===== */
+.text-blank {
+  display: inline-block;
+  padding: 0 0.5em;
+  margin: 0 0.15em;
+  border: 1.5px solid var(--ink);
+  background: white;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.text-vertical .text-blank {
+  padding: 0.5em 0;
+  margin: 0.15em 0;
+}
+
+.text-blank-active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.q-format {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.answer-guide {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.truefalse-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.truefalse-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  font-size: 0.9rem;
+}
+
+.truefalse-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.truefalse-btn {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.truefalse-btn.selected {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.order-item {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+}
+
+.order-number {
+  flex-shrink: 0;
+  width: 1.8em;
+  font-family: var(--mono);
+  font-weight: 700;
+  text-align: center;
+  color: var(--primary);
+}
+
+.feedback-answer,
+.feedback-model-answer {
+  white-space: pre-line;
+}
+
+.format-settings {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.format-settings summary {
+  cursor: pointer;
+}
+
+.format-settings p {
+  margin: 8px 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.format-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.format-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.focus-weak {
+  margin-bottom: 14px;
+}
+
+.radio-card.order-item,
+.radio-card:has(input[type='checkbox']) {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.radio-card:has(input:disabled),
+.order-item:disabled {
+  cursor: not-allowed;
+}

@@ -26,6 +26,7 @@ npm run dev
 |---|---|---|
 | `ANTHROPIC_API_KEY` | ○ | AnthropicのAPIキー |
 | `PORT` | − | APIサーバーのポート。省略時は `3001` |
+| `ACCESS_CODE` | − | 設定すると、AI機能の利用に合言葉が必要になる（[詳細](03-deployment.md#合言葉による利用制限)） |
 | `NODE_ENV` | − | `production` のとき `dist/` も配信する。`npm start` が自動で設定する |
 | `VERCEL` | − | 値があるとポートの待ち受けと `dist/` の配信を行わない（[デプロイ](03-deployment.md)参照） |
 
@@ -40,10 +41,11 @@ npm run dev
 | `npm run build` | フロントエンドを `dist/` にビルド |
 | `npm start` | `NODE_ENV=production` でExpressを起動し、APIと `dist/` を同じポートで配信（先に `npm run build` が必要） |
 | `npm run preview` | ビルド済みの画面をViteで確認（既定はport 4173）。APIを使うには別途 `node server.js` の起動が必要 |
+| `npm test` | `test/` の自動テスト（Node.js標準のテスト機能。APIキーは不要） |
 | `node --check server.js` | サーバーコードの構文チェック |
 
-自動テストとLintの設定はありません。
-`npm run dev` で画面側の変更は自動反映されますが、`server.js` は監視されないため、変更後は再起動が必要です。
+自動テストの対象は、設問の検証・判定と本文の記法の処理です。画面とAPIのテスト、Lintの設定はありません。
+`npm run dev` で画面側の変更は自動反映されますが、`server.js` と `lib/` は監視されないため、変更後は再起動が必要です。
 
 ## うまく動かないとき
 

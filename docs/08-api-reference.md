@@ -6,6 +6,7 @@
 
 | メソッド・パス | 内容 | レート制限 |
 |---|---|---|
+| `GET /api/access` | 合言葉の要否と正否の確認 | 合言葉 |
 | `GET /api/aozora-search` | 青空文庫の作品検索 | 軽量 |
 | `GET /api/aozora-fulltext` | 作品の全文取得 | 軽量 |
 | `POST /api/aozora-excerpt` | 作品からの抜粋作成 | AI |
@@ -20,10 +21,16 @@
 |---|---|
 | AI | 15分間に30回 |
 | 軽量 | 15分間に60回 |
+| 合言葉 | 15分間に60回 |
 
 回数は**区分ごとに合算**します。エンドポイントごとに30回ではありません。
 1セッションでAI区分を3回（AI生成・青空文庫では4回）使うのが目安です。
 超過すると429と `{ "error": "リクエストが多すぎます。…" }` を返します。画面側はこの文言を表示せず、通常の失敗と同じ扱いにします。
+
+## 合言葉
+
+環境変数 `ACCESS_CODE` を設定した場合、AI区分のAPIには `X-Access-Code` ヘッダーが必要です。値は合言葉をURLエンコードしたものです。
+ないか間違っていると401を返します。誤りもレート制限の回数に数えます。
 
 ## エラー
 
@@ -32,12 +39,17 @@
 | ステータス | 主な原因 |
 |---|---|
 | 400 | JSONの構文エラー、`q` が文字列でない、`questions` が配列でない（採点）、`result` がない（総評） |
+| 401 | 合言葉がない、または違う（AI区分のみ） |
 | 413 | リクエスト本文が2MBを超えた |
 | 429 | レート制限 |
 | 500 | AI・青空文庫の処理の失敗、その他の例外 |
 
 入力の検証は400の行に挙げた項目だけです。各ハンドラーは `asyncRoute` で包んでおり、処理されなかった例外は末尾のエラーハンドラーが500として返します。
 新しいAPIを追加するときも `asyncRoute` で包んでください。包まないと、例外でサーバーが停止します。
+
+## GET /api/access
+
+`{ "required": 合言葉が必要か, "granted": 利用できるか }` を返します。
 
 ## GET /api/aozora-search
 
@@ -89,6 +101,8 @@
 | `difficulty` | 学年、またはサンプルの難易度。省略時は中学3年生 |
 | `questionCount` | 設問数。`null` なら4〜6問 |
 | `leadText` | リード文、または `null` |
+| `focusCategories` | 優先するカテゴリの配列。未定義のキーは無視する |
+| `formats` | 出題形式の配列（`radio`・`blank`・`multi`・`truefalse`・`order`・`extract`・`text`）。省略時や有効な値がないときはすべて |
 
 応答は `{ markedContent, questions, annotations }`。形式は[データ形式](11-data-formats.md)を参照してください。
 
@@ -98,19 +112,20 @@
 |---|---|
 | `content` | 下線部とルビの記法を含む本文（`markedContent`） |
 | `title`、`leadText` | タイトルとリード文 |
-| `questions` | 設問の配列。選択問題の `correctAnswer` も含める |
-| `answers` | 設問IDをキー、回答を値とするオブジェクト |
+| `questions` | 設問の配列。`prepare-reading` が返したものをそのまま送る |
+| `answers` | 設問IDをキー、回答を値とするオブジェクト。値の形式は[データ形式](11-data-formats.md#形式ごとのデータ)を参照 |
 
 ```json
 {
   "feedbackItems": [
-    { "id": "q1", "correct": true, "actual": "模範解答", "comment": "コメント" }
+    { "id": "q1", "correct": true, "actual": "模範解答", "comment": "コメント", "evidence": "根拠となる文、またはnull" }
   ],
   "overallComment": "全体コメント"
 }
 ```
 
-選択問題の `actual` は必ず `options` のいずれかと一致し、`correct` は回答が `actual` と同じかどうかで決まります。
+記述以外の `correct` と `actual` は、設問の `correctAnswer` からプログラムで決まります。複数の項目からなる正解は、改行区切りの文字列になります。
+`evidence` は本文にあることを確認済みで、記法と空白を除いた文字列です。
 
 ## POST /api/summary
 

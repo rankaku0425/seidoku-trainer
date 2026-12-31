@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { splitSentences } from '../utils/textUtils';
 import { fetchPreparedReading } from '../utils/prepareReadingApi';
+import { postJson } from '../utils/api';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 import AozoraFullTextModal from './AozoraFullTextModal';
 
@@ -128,17 +129,13 @@ export default function AozoraSelector({ onUseText }) {
     setExcerpt(null);
     setPreparedData(null);
     try {
-      const res = await fetch('/api/aozora-excerpt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workId: selectedWork.workId,
-          difficulty,
-          sentenceCount,
-          startMode,
-          startText: startMode === 'text' ? startText.trim() : null,
-          startOffset: startMode === 'offset' ? startOffset : null,
-        }),
+      const res = await postJson('/api/aozora-excerpt', {
+        workId: selectedWork.workId,
+        difficulty,
+        sentenceCount,
+        startMode,
+        startText: startMode === 'text' ? startText.trim() : null,
+        startOffset: startMode === 'offset' ? startOffset : null,
       });
       if (!res.ok) throw new Error();
       const data = await res.json();

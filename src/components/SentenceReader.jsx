@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import QuestionPanel from './QuestionPanel';
 import FeedbackPanel from './FeedbackPanel';
-import { parseMarkedText, parseRubyText, stripMarkerSyntax, splitSentences, toSpeechText } from '../utils/textUtils';
+import MarkedText, { InlineText } from './MarkedText';
+import StepReader from './StepReader';
+import { stripMarkerSyntax, splitSentences, toSpeechText } from '../utils/textUtils';
+import { postJson } from '../utils/api';
 import { useReadAloud } from '../hooks/useReadAloud';
-
-const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 
 export default function SentenceReader({ text, visible = true, onComplete, onBack }) {
   const [phase, setPhase] = useState('preview'); // 'preview' | 'question' | 'submitting' | 'feedback'
@@ -17,8 +18,11 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
   const [writingMode, setWritingMode] = useState('horizontal'); // 'horizontal' | 'vertical'
   const [fontSize, setFontSize] = useState('md'); // 'sm' | 'md' | 'lg'
   const [hintUsedIds, setHintUsedIds] = useState(() => new Set());
-  const [activeMarkerRef, setActiveMarkerRef] = useState(null);
+  const [activeRef, setActiveRef] = useState(null);
+  const [evidence, setEvidence] = useState(null);
+  const [readingStyle, setReadingStyle] = useState('all'); // 'all' | 'step'
   const sentenceRefs = useRef([]);
+  const evidenceRef = useRef(null);
 
   // 音読モード：プレビュー画面のみで文単位に分割してTTS読み上げ・ハイライト同期を行う
   const previewSentences = useMemo(
@@ -34,8 +38,8 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
   const readAloud = useReadAloud(speechSentences);
 
   useEffect(() => {
-    if (phase !== 'preview' || !visible) readAloud.stop();
-  }, [phase, visible]);
+    if (phase !== 'preview' || !visible || readingStyle === 'step') readAloud.stop();
+  }, [phase, visible, readingStyle]);
 
   useEffect(() => {
     if (!readAloud.isPlaying || readAloud.activeIndex < 0) return;
@@ -74,16 +78,12 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
     setPhase('submitting');
     setError(null);
     try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: markedContent,
-          title: text.title,
-          questions,
-          answers,
-          leadText: text.leadText ?? null,
-        }),
+      const res = await postJson('/api/feedback', {
+        content: markedContent,
+        title: text.title,
+        questions,
+        answers,
+        leadText: text.leadText ?? null,
       });
       if (!res.ok) throw new Error();
       const data = await res.json();
@@ -105,43 +105,16 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
     });
   };
 
-  const renderRubyText = (text, keyPrefix) => {
-    return parseRubyText(text).map((seg, i) =>
-      seg.type === 'ruby' ? (
-        <ruby key={`${keyPrefix}-${i}`}>
-          {seg.base}
-          <rt>{seg.reading}</rt>
-        </ruby>
-      ) : (
-        <span key={`${keyPrefix}-${i}`}>{seg.text}</span>
-      )
-    );
-  };
-
-  const renderMarkedContent = (content) => {
-    const tokens = parseMarkedText(content);
-    return tokens.map((token, i) => {
-      if (token.type === 'marker') {
-        const numberEl = <sup key="n" className="marker-number">{CIRCLED[token.num - 1]}</sup>;
-        const underlineEl = (
-          <span key="u" className="marker-underline">{renderRubyText(token.text, `m${i}`)}</span>
-        );
-        return (
-          <span
-            key={i}
-            className={`text-marker ${activeMarkerRef === token.num ? 'text-marker-active' : ''}`}
-          >
-            {writingMode === 'vertical' ? (
-              <>{numberEl}{underlineEl}</>
-            ) : (
-              <>{underlineEl}{numberEl}</>
-            )}
-          </span>
-        );
-      }
-      return <span key={i}>{renderRubyText(token.text, `t${i}`)}</span>;
-    });
-  };
+  const markedText = (
+    <MarkedText
+      content={markedContent}
+      vertical={writingMode === 'vertical'}
+      activeRef={activeRef}
+      hiddenBlanks={phase === 'feedback' ? [] : 'all'}
+      evidence={evidence}
+      evidenceRef={evidenceRef}
+    />
+  );
 
   return (
     <div className="sentence-reader">
@@ -160,10 +133,22 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
               {text.sentences.length}文 · {text.content.length}文字 · 約{estimatedReadMinutes}分で読めます
               {text.source ? ` · ${text.source}` : ''}
             </p>
-            {readAloud.supported && (
+            <ReadingStyleToggle style={readingStyle} onChange={setReadingStyle} />
+            {readAloud.supported && readingStyle === 'all' && (
               <ReadAloudControls readAloud={readAloud} />
             )}
           </div>
+          {readingStyle === 'step' ? (
+            <>
+              <StepReader
+                sentences={previewSentences}
+                fontSize={fontSize}
+                vertical={writingMode === 'vertical'}
+                leadText={text.leadText}
+              />
+              <TextAnnotations annotations={annotations} />
+            </>
+          ) : (
           <div className={`preview-body ${writingMode === 'vertical' ? 'preview-body-vertical' : ''}`}>
             {writingMode === 'vertical' ? (
               <div className="vertical-text-flow" ref={attachVerticalWheelScroll}>
@@ -175,7 +160,7 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                       ref={(el) => (sentenceRefs.current[i] = el)}
                       className={`speech-sentence ${readAloud.activeIndex === i ? 'speech-sentence-active' : ''}`}
                     >
-                      {renderRubyText(s, `pv${i}`)}
+                      <InlineText text={s} />
                     </span>
                   ))}
                 </p>
@@ -191,7 +176,7 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                       ref={(el) => (sentenceRefs.current[i] = el)}
                       className={`speech-sentence ${readAloud.activeIndex === i ? 'speech-sentence-active' : ''}`}
                     >
-                      {renderRubyText(s, `ph${i}`)}
+                      <InlineText text={s} />
                     </span>
                   ))}
                 </p>
@@ -199,6 +184,7 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
               </>
             )}
           </div>
+          )}
           <div className="preview-footer">
             <p className="preview-hint">全文を読んだら下のボタンを押してください</p>
             <button
@@ -230,14 +216,14 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                 <div className="vertical-text-flow" ref={attachVerticalWheelScroll}>
                   {text.leadText && <p className="lead-text text-vertical">{text.leadText}</p>}
                   <div className={`full-text marked-text text-vertical text-size-${fontSize}`}>
-                    {renderMarkedContent(markedContent)}
+                    {markedText}
                   </div>
                   <TextAnnotations annotations={annotations} vertical />
                 </div>
               ) : (
                 <div className={`full-text marked-text text-size-${fontSize}`}>
                   {text.leadText && <p className="lead-text">{text.leadText}</p>}
-                  {renderMarkedContent(markedContent)}
+                  {markedText}
                   <TextAnnotations annotations={annotations} />
                 </div>
               )}
@@ -254,7 +240,7 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                   error={error}
                   hintUsedIds={hintUsedIds}
                   onUseHint={handleUseHint}
-                  onFocusQuestion={setActiveMarkerRef}
+                  onFocusQuestion={setActiveRef}
                 />
               )}
               {phase === 'feedback' && feedback && (
@@ -262,6 +248,9 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                   questions={questions}
                   answers={answers}
                   feedback={feedback}
+                  activeEvidence={evidence}
+                  onShowEvidence={setEvidence}
+                  evidenceRef={evidenceRef}
                   onComplete={handleComplete}
                 />
               )}
@@ -290,6 +279,27 @@ function FontSizeToggle({ size, onChange }) {
           key={s.value}
           type="button"
           className={`writing-mode-btn ${size === s.value ? 'active' : ''}`}
+          onClick={() => onChange(s.value)}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReadingStyleToggle({ style, onChange }) {
+  const STYLES = [
+    { value: 'all', label: '全文を読む' },
+    { value: 'step', label: '一文ずつ読む' },
+  ];
+  return (
+    <div className="writing-mode-toggle reading-style-toggle" role="group" aria-label="読み方">
+      {STYLES.map((s) => (
+        <button
+          key={s.value}
+          type="button"
+          className={`writing-mode-btn ${style === s.value ? 'active' : ''}`}
           onClick={() => onChange(s.value)}
         >
           {s.label}

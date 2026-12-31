@@ -6,7 +6,8 @@
     "dev": "concurrently \"node server.js\" \"vite --port 5174\"",
     "build": "vite build",
     "start": "cross-env NODE_ENV=production node server.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.39.0",

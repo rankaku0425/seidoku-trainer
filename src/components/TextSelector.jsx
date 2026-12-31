@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { QUESTION_FORMATS } from '../utils/questionFormats';
+import { loadFormats, saveFormats } from '../utils/questionSettings';
+import { getWeakSkills, isFocusEnabled, setFocusEnabled } from '../utils/weakSkills';
 import { sampleTexts } from '../data/sampleTexts';
 import { splitSentences } from '../utils/textUtils';
 import { fetchPreparedReading } from '../utils/prepareReadingApi';
@@ -12,6 +15,17 @@ export default function TextSelector({ onStart }) {
   const [customText, setCustomText] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [preparing, setPreparing] = useState(false);
+  const [formats, setFormats] = useState(loadFormats);
+  const [weakSkills] = useState(getWeakSkills);
+  const [focusWeak, setFocusWeak] = useState(isFocusEnabled);
+
+  // 1つは必ず残す
+  const toggleFormat = (key) => {
+    const next = formats.includes(key) ? formats.filter((f) => f !== key) : [...formats, key];
+    if (next.length === 0) return;
+    setFormats(next);
+    saveFormats(next);
+  };
 
   const handleStart = async () => {
     const text = mode === 'sample'
@@ -47,6 +61,45 @@ export default function TextSelector({ onStart }) {
         <h2>テキストを選んでスタート</h2>
         <p>文章を丁寧に読み、設問に答えながら精読力を鍛えましょう。</p>
       </div>
+
+      <details className="format-settings">
+        <summary>
+          出題形式: {formats.length === QUESTION_FORMATS.length
+            ? 'すべて'
+            : QUESTION_FORMATS.filter((f) => formats.includes(f.key)).map((f) => f.label).join('、')}
+        </summary>
+        <p>出題してほしい形式を選びます。文章に合わない形式は出ないことがあります。</p>
+        <div className="format-options">
+          {QUESTION_FORMATS.map((f) => (
+            <label key={f.key}>
+              <input
+                type="checkbox"
+                checked={formats.includes(f.key)}
+                disabled={formats.length === 1 && formats.includes(f.key)}
+                onChange={() => toggleFormat(f.key)}
+              />
+              {f.label}
+            </label>
+          ))}
+        </div>
+      </details>
+
+      {weakSkills.length > 0 && (
+        <label className="focus-weak">
+          <input
+            type="checkbox"
+            checked={focusWeak}
+            onChange={(e) => {
+              setFocusWeak(e.target.checked);
+              setFocusEnabled(e.target.checked);
+            }}
+          />
+          <span>
+            苦手なスキルを多めに出題する
+            （{weakSkills.map((s) => `${s.label} ${Math.round(s.rate * 100)}%`).join('、')}）
+          </span>
+        </label>
+      )}
 
       <div className="mode-tabs">
         <button
@@ -138,9 +191,9 @@ export default function TextSelector({ onStart }) {
         <h3>使い方</h3>
         <ol>
           <li>テキストを選んでスタート</li>
-          <li>本文をひと通り読みます</li>
+          <li>本文を読みます（全文表示と、一文ずつ読む表示を選べます）</li>
           <li>
-            文章の内容に沿った<strong>いくつかの設問</strong>に回答します（内容理解・語彙・指示語など）
+            文章の内容に沿った<strong>いくつかの設問</strong>に回答します（選択・空欄補充・並べ替え・抜き出し・記述など）
           </li>
           <li>AIがその場で採点し、フィードバックをくれます</li>
           <li>全文読み終えたら<strong>弱点分析レポート</strong>が表示されます</li>

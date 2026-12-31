@@ -11,7 +11,7 @@
 Express（server.js） ──→ Anthropic Claude API（設問・採点・総評・文章生成・抜粋）
    └─────────────────→ 青空文庫（作品一覧ZIP・本文XHTML）
 
-ブラウザの localStorage … 成長記録・音声の選択・使い方ガイドの表示済み状態
+ブラウザの localStorage … 成長記録・復習ノート・各種設定（一覧は「データ形式」）
 ```
 
 - データベースはありません。学習記録は利用者のブラウザにだけ保存されます。
@@ -42,9 +42,9 @@ Express（server.js） ──→ Anthropic Claude API（設問・採点・総評
 | `reading` | `SentenceReader` | 採点結果の「結果を見る」で `result` |
 | `result` | `ResultSummary` | 「別のテキストに挑戦」で `select`、「同じテキストを再挑戦」で `reading` |
 
-成長記録（`GrowthDashboard`）は `screen` とは別の `showDashboard` という状態で開閉します。
+成長記録（`GrowthDashboard`）と復習ノート（`ReviewNotebook`）は、`screen` とは別の `overlay` という状態で開閉します。
 開いている間、元の画面は破棄せずに隠すだけなので、「戻る」を押すと入力中の回答などがそのまま残っています。音読は停止します。
-ヘッダーの「使い方」「成長記録」ボタンは、成長記録を開いている間は表示されません。
+ヘッダーのボタンは、これらを開いている間は表示されません。
 
 一方、`screen` が切り替わると、元の画面のコンポーネントは破棄され、入力途中の内容は失われます。
 
@@ -57,6 +57,8 @@ Express（server.js） ──→ Anthropic Claude API（設問・採点・総評
 | 3 | 全問回答して送信したとき | `/api/feedback` |
 | 4 | 結果画面を開いたとき | `/api/summary` |
 
+このほか、起動時に `/api/access` で合言葉の要否を確認し、復習ノートで記述問題を解き直すときに `/api/feedback` を使います。
+
 設問の作成を画面遷移の前に済ませることで、読み終わった直後に回答を始められます。
 
 ## ディレクトリ構成
@@ -64,6 +66,8 @@ Express（server.js） ──→ Anthropic Claude API（設問・採点・総評
 ```
 seidoku-trainer/
 ├── server.js            # Express APIサーバー（全エンドポイント）
+├── lib/                 # サーバーの補助処理（設問の検証・整形）
+├── test/                # 自動テスト
 ├── api/index.js         # Vercel用エントリーポイント
 ├── vercel.json          # Vercel設定
 ├── vite.config.js       # Vite設定（/api のプロキシ）
@@ -73,5 +77,8 @@ seidoku-trainer/
 ├── docs/                # このドキュメント
 └── src/                 # フロントエンド
 ```
+
+サーバーは `src/utils/` の `questionFormats.js`・`textUtils.js` と `src/data/skillCategories.js` も読み込みます。画面と同じ判定・記法を使うためです。
+これらのファイルでは、ブラウザ専用の機能や拡張子を省いた `import` を使わないでください。
 
 `src/` の内訳は[フロントエンド構成](12-frontend.md)を参照してください。

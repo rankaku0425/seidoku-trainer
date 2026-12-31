@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { splitSentences } from '../utils/textUtils';
 import { fetchPreparedReading } from '../utils/prepareReadingApi';
+import { postJson } from '../utils/api';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 
 // 1文あたりの平均文字数の目安（スライダー表示の45〜60文字の中間値）。生成中の進捗率の推定に使う。
@@ -90,12 +91,11 @@ export default function TextGenerator({ onUseText }) {
     }, 3500);
 
     try {
-      const res = await fetch('/api/generate-text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ theme: activeTheme, sentenceCount, difficulty }),
-        signal: abortRef.current.signal,
-      });
+      const res = await postJson(
+        '/api/generate-text',
+        { theme: activeTheme, sentenceCount, difficulty },
+        { signal: abortRef.current.signal }
+      );
 
       if (!res.ok) throw new Error('API error');
 
@@ -346,7 +346,7 @@ export default function TextGenerator({ onUseText }) {
               <button className="btn-primary" onClick={handleUse} disabled={!preparedData}>
                 {preparedData ? 'この文章で精読練習を始める →' : `問題を準備しています... ${prepProgress}%`}
               </button>
-              <button className="btn-secondary" onClick={handleGenerate}>
+              <button className="btn-secondary" onClick={handleGenerate} disabled={!preparedData}>
                 もう一度生成する
               </button>
             </div>

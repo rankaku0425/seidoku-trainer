@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { saveSession } from '../utils/growthHistory';
+import { addMistakes } from '../utils/reviewNotes';
+import { postJson } from '../utils/api';
+import { formatAnswer, labelAnswer } from '../utils/questionFormats';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 
-export default function ResultSummary({ text, result, onRestart, onRetry, onViewDashboard }) {
+export default function ResultSummary({ text, result, onRestart, onRetry, onViewDashboard, onViewReview }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [notesSaved, setNotesSaved] = useState(true);
   const savedRef = useRef(false);
   const summaryProgress = useSimulatedProgress(loading);
 
@@ -34,21 +38,18 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
       totalCount: items.length,
       categories,
     });
+    setNotesSaved(addMistakes(text, result));
   }, []);
 
   const fetchSummary = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/summary', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: text.title,
-          content: text.content,
-          result,
-          leadText: text.leadText ?? null,
-        }),
+      const res = await postJson('/api/summary', {
+        title: text.title,
+        content: text.content,
+        result,
+        leadText: text.leadText ?? null,
       });
       if (!res.ok) throw new Error();
       setSummary(await res.json());
@@ -114,10 +115,10 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
               )}
               <div className="review-details-text">
                 <span className="feedback-answer">
-                  あなたの回答: {result.answers?.[fi.id] || '（未回答）'}
+                  {labelAnswer('あなたの回答', (question && formatAnswer(question, result.answers?.[fi.id])) || '（未回答）')}
                 </span>
                 {fi.actual && (
-                  <span className="feedback-model-answer">模範解答: {fi.actual}</span>
+                  <span className="feedback-model-answer">{labelAnswer('模範解答', fi.actual)}</span>
                 )}
               </div>
               {fi.comment && (
@@ -127,6 +128,19 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
           );
         })}
       </div>
+
+      {items.length > correctCount && (
+        notesSaved ? (
+          <div className="review-saved-note">
+            <p>間違えた{items.length - correctCount}問を復習ノートに保存しました。明日から復習できます。</p>
+            <button className="btn-secondary" onClick={onViewReview}>復習ノートを見る</button>
+          </div>
+        ) : (
+          <p className="error-message">
+            ブラウザの保存容量が足りないなどの理由で、復習ノートに保存できませんでした。
+          </p>
+        )
+      )}
 
       {/* 講評 */}
       {loading && <p className="loading-message">講評を作成しています... {summaryProgress}%</p>}
