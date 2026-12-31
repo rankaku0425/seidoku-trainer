@@ -1,0 +1,85 @@
+# データ形式
+
+[← README（索引）へ戻る](../README.md)
+
+## 本文の記法
+
+AIが本文に埋め込む記法は2種類です。解析は [`src/utils/textUtils.js`](../src/utils/textUtils.js) が行います。
+
+| 記法 | 例 | 意味 |
+|---|---|---|
+| 下線部 | `【①重要語句】` | ①〜⑩の番号が付いた下線部 |
+| ルビ | `漢字《かんじ》` | 直前の漢字（「々」を含む）に付くふりがな |
+
+- 下線部の中にルビを入れられます：`【①語彙《ごい》力】`
+- ルビは漢字の直後にあるものだけが対象です。`云《い》う` は「云」だけにルビが付きます。
+- AIへの指示では①〜⑥だけを使いますが、解析は⑩まで対応しています。
+
+| 関数 | 役割 |
+|---|---|
+| `splitSentences` | 「。」の直後で文に分ける |
+| `parseMarkedText` | 下線部とそれ以外に分ける |
+| `parseRubyText` | ルビとそれ以外に分ける |
+| `stripMarkerSyntax` | 下線部の記法だけを外す |
+| `toSpeechText` | 両方の記法を外し、読み上げ用の文字列にする |
+
+## 設問
+
+| 項目 | 型 | 説明 |
+|---|---|---|
+| `id` | 文字列 | `q1` など。回答と採点結果を対応させる |
+| `type` | `"text"`・`"radio"` | 記述または選択 |
+| `question` | 文字列 | 設問文 |
+| `hint` | 文字列・`null` | ヒント |
+| `options` | 文字列の配列 | 選択肢（`radio` のみ） |
+| `markerRef` | 数値・`null` | 対応する下線部の番号 |
+| `charLimit` | `{ min, max }`・`null` | 文字数条件。`min` と `max` は片方だけでもよい（他方は `null`） |
+| `category` | 文字列 | [6つの読解スキル](01-overview.md#6つの読解スキル)のキー |
+
+## 語句の説明
+
+```json
+[{ "term": "午后", "explanation": "午後のこと" }]
+```
+
+## 画面間で受け渡すテキスト
+
+精読画面へ渡すオブジェクトの主な項目です。入手方法によって一部の項目はありません。
+
+| 項目 | 説明 |
+|---|---|
+| `id`、`title`、`source`、`level`、`topic` | 文章の情報 |
+| `content` | 記法を含まない元の本文 |
+| `sentences` | `content` を文に分けた配列 |
+| `leadText` | リード文（青空文庫のみ） |
+| `markedContent`、`questions`、`annotations` | 設問作成の結果 |
+
+## 成長記録
+
+localStorageの `seidoku-growth-history` に、古い順の配列で保存します。
+
+```json
+[
+  {
+    "id": "1798732930630-0uiolg",
+    "date": "2026-12-31T16:02:10.630Z",
+    "title": "AIと人間の共存",
+    "correctCount": 1,
+    "totalCount": 2,
+    "categories": {
+      "main_idea": { "correct": 1, "total": 1 },
+      "structure": { "correct": 0, "total": 1 }
+    }
+  }
+]
+```
+
+カテゴリのない設問は `main_idea` として集計します。
+
+## localStorageの一覧
+
+| キー | 内容 |
+|---|---|
+| `seidoku-growth-history` | 成長記録（最新50件） |
+| `seidoku-tts-voice` | 音読で選んだ音声の `voiceURI` |
+| `seidoku-onboarding-seen` | 使い方ガイドを閉じたら `1` |

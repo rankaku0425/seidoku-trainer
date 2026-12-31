@@ -1,0 +1,80 @@
+# フロントエンド構成
+
+[← README（索引）へ戻る](../README.md)
+
+`src/` の構成です。[`main.jsx`](../src/main.jsx) が `App` をReactのStrictModeで描画します。
+
+```
+src/
+├── main.jsx     # 起動処理
+├── App.jsx      # 画面遷移と画面間のデータ受け渡し
+├── index.css    # 全スタイル
+├── components/  # 画面と部品
+├── hooks/       # カスタムフック
+├── utils/       # 画面に依存しない処理
+└── data/        # 固定データ
+```
+
+## コンポーネントの関係
+
+```
+App
+├── OnboardingGuide
+├── TextSelector
+│   ├── TextGenerator
+│   └── AozoraSelector
+│       └── AozoraFullTextModal
+├── SentenceReader
+│   ├── QuestionPanel
+│   └── FeedbackPanel
+├── ResultSummary
+└── GrowthDashboard
+    └── RadarChart
+```
+
+| ファイル | 役割 |
+|---|---|
+| `TextSelector.jsx` | テキスト選択画面。サンプルと自分で入力のタブも担当 |
+| `TextGenerator.jsx` | AIによる文章生成。SSEの受信と表示 |
+| `AozoraSelector.jsx` | 青空文庫の検索・抜粋設定・プレビュー |
+| `AozoraFullTextModal.jsx` | 全文から抜粋の開始位置を選ぶ |
+| `SentenceReader.jsx` | 精読画面。縦書き・文字サイズ・音読の操作欄と語句の説明も含む |
+| `QuestionPanel.jsx` | 設問の表示、回答、ヒント、未回答の確認、文字数カウンター |
+| `FeedbackPanel.jsx` | 採点結果 |
+| `ResultSummary.jsx` | 結果と講評。成長記録の保存も行う |
+| `GrowthDashboard.jsx` | 成長記録画面 |
+| `RadarChart.jsx` | SVGのレーダーチャート。複数データの重ね描きに対応 |
+| `OnboardingGuide.jsx` | 使い方ガイド（全5ステップ、練習問題つき） |
+
+使い方ガイドは、閉じるかスキップするまで起動時に表示されます。その後はヘッダーの「使い方」から開けます。
+
+## フック
+
+| ファイル | 役割 |
+|---|---|
+| `useReadAloud.js` | 文の配列を順に読み上げ、再生状態と現在の文の番号を返す。再生ごとに番号を付け、停止前の古い通知を無視する |
+| `useSimulatedProgress.js` | 処理中であることを受け取り、95%に近づく疑似的な進捗率を返す |
+
+## ユーティリティ
+
+| ファイル | 役割 |
+|---|---|
+| `textUtils.js` | 文の分割、下線部・ルビ記法の解析（[データ形式](11-data-formats.md#本文の記法)） |
+| `prepareReadingApi.js` | `/api/prepare-reading` の呼び出し。失敗時は予備の設問を返し、例外は投げない |
+| `growthHistory.js` | 成長記録の読み込み・保存・集計・削除 |
+
+## 固定データ
+
+| ファイル | 内容 |
+|---|---|
+| `sampleTexts.js` | サンプルテキスト10本 |
+| `defaultQuestions.js` | 設問作成に失敗したときの予備の3問 |
+| `skillCategories.js` | 6つの読解スキル |
+
+## 変更時の注意
+
+- **カテゴリを変えるとき**：`skillCategories.js` に加えて、`server.js` の設問作成プロンプトも変更する
+- **難易度を変えるとき**：`TextGenerator.jsx` と `AozoraSelector.jsx` の `DIFFICULTY_OPTIONS`、`AozoraSelector.jsx` の `QUESTION_COUNT_BY_DIFFICULTY`、`server.js` の `difficultyGuide` と `diffGuide` を揃える
+- **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプトおよび `reconcileMarkers` を揃える
+- **開発時の二重呼び出し**：StrictModeにより、`npm run dev` では総評と全文取得のAPIが2回呼ばれる。本番ビルドでは起きない
+- **未使用のexport**：`clearHistory`・`getCategoryLabel`・`DEFAULT_CATEGORY` は現在どこからも使われていない

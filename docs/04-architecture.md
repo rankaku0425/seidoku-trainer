@@ -1,0 +1,77 @@
+# アーキテクチャ
+
+[← README（索引）へ戻る](../README.md)
+
+## 全体構成
+
+```
+ブラウザ（React）
+   │  /api/*
+   ▼
+Express（server.js） ──→ Anthropic Claude API（設問・採点・総評・文章生成・抜粋）
+   └─────────────────→ 青空文庫（作品一覧ZIP・本文XHTML）
+
+ブラウザの localStorage … 成長記録・音声の選択・使い方ガイドの表示済み状態
+```
+
+- データベースはありません。学習記録は利用者のブラウザにだけ保存されます。
+- 開発時はVite（5174）が `/api` をExpress（3001）へ中継します。`npm start` ではExpressが画面も配信します。
+
+## 技術スタック
+
+| 役割 | 技術（`package.json` の指定） |
+|---|---|
+| フロントエンド | React 18、Vite 6 |
+| バックエンド | Node.js（ES Modules）、Express 4 |
+| AI | `@anthropic-ai/sdk` ^0.39.0、モデル `claude-sonnet-4-6` |
+| 青空文庫連携 | `adm-zip`（ZIP展開）、`iconv-lite`（文字コード変換） |
+| レート制限 | `express-rate-limit` |
+| 環境変数 | `dotenv`、`cross-env` |
+| 同時起動 | `concurrently` |
+| スタイル | 1枚のCSS（CSS変数を使用、フレームワークなし） |
+
+ルーティングライブラリ・状態管理ライブラリ・グラフ描画ライブラリは使っていません。
+
+## 画面遷移
+
+[`src/App.jsx`](../src/App.jsx) の `screen` という状態で切り替えます。URLは変わりません。
+
+| `screen` | コンポーネント | 次の画面 |
+|---|---|---|
+| `select` | `TextSelector` | 文章と設問の準備ができたら `reading` |
+| `reading` | `SentenceReader` | 採点結果の「結果を見る」で `result` |
+| `result` | `ResultSummary` | 「別のテキストに挑戦」で `select` |
+| `dashboard` | `GrowthDashboard` | 「戻る」で直前の画面 |
+
+`dashboard` 以外の画面では、ヘッダーに「使い方」「成長記録」ボタンが出ます。
+
+画面を切り替えると、元の画面のコンポーネントは破棄されます。
+そのため入力途中の内容は保持されません（[既知の問題](14-known-issues.md)参照）。
+
+## 1セッションの通信
+
+| 順 | タイミング | API |
+|---|---|---|
+| 1 | AI生成または青空文庫を使う場合のみ | `/api/generate-text`、または `/api/aozora-search` → `/api/aozora-excerpt` |
+| 2 | 精読画面に移る**前** | `/api/prepare-reading` |
+| 3 | 全問回答して送信したとき | `/api/feedback` |
+| 4 | 結果画面を開いたとき | `/api/summary` |
+
+設問の作成を画面遷移の前に済ませることで、読み終わった直後に回答を始められます。
+
+## ディレクトリ構成
+
+```
+seidoku-trainer/
+├── server.js            # Express APIサーバー（全エンドポイント）
+├── api/index.js         # Vercel用エントリーポイント
+├── vercel.json          # Vercel設定
+├── vite.config.js       # Vite設定（/api のプロキシ）
+├── index.html           # HTMLのひな形（Google Fontsの読み込み）
+├── .env.example         # 環境変数のひな形
+├── design-mockups/      # デザイン検討用のHTML 12案（アプリからは参照しない）
+├── docs/                # このドキュメント
+└── src/                 # フロントエンド
+```
+
+`src/` の内訳は[フロントエンド構成](12-frontend.md)を参照してください。

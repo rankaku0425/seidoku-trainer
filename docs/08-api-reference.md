@@ -1,0 +1,130 @@
+# APIリファレンス
+
+[← README（索引）へ戻る](../README.md)
+
+すべて [`server.js`](../server.js) で定義しています。リクエスト本文はJSONで、上限は2MBです。
+
+| メソッド・パス | 内容 | レート制限 |
+|---|---|---|
+| `GET /api/aozora-search` | 青空文庫の作品検索 | 軽量 |
+| `GET /api/aozora-fulltext` | 作品の全文取得 | 軽量 |
+| `POST /api/aozora-excerpt` | 作品からの抜粋作成 | AI |
+| `POST /api/prepare-reading` | 下線部・ルビ・設問・注釈の作成 | AI |
+| `POST /api/feedback` | 採点 | AI |
+| `POST /api/summary` | 総評の作成 | AI |
+| `POST /api/generate-text` | 文章生成（SSE） | AI |
+
+## レート制限
+
+| 区分 | 上限（1IPあたり） |
+|---|---|
+| AI | 15分間に30回 |
+| 軽量 | 15分間に60回 |
+
+回数は**区分ごとに合算**します。エンドポイントごとに30回ではありません。
+1セッションでAI区分を3回（AI生成・青空文庫では4回）使うのが目安です。
+超過すると429と `{ "error": "リクエストが多すぎます。…" }` を返します。画面側はこの文言を表示せず、通常の失敗と同じ扱いにします。
+
+## エラー
+
+`generate-text` 以外は、失敗時に500と `{ "error": "メッセージ" }` を返します。
+入力項目の検証は行っていません。形式によってはサーバーが停止します（[既知の問題](14-known-issues.md)）。
+
+## GET /api/aozora-search
+
+| クエリ | 説明 |
+|---|---|
+| `q` | 検索語。空白区切りでAND検索。各語が作品名か著者名に含まれる作品を返す。空なら `results` は空配列 |
+
+```json
+{
+  "results": [
+    { "workId": "049866", "title": "変身", "author": "カフカフランツ", "note": "原田義人訳", "cardUrl": "https://www.aozora.gr.jp/cards/001235/card49866.html" }
+  ]
+}
+```
+
+最大30件。`note` は訳者または校訂者で、いなければ `null` です。
+
+## GET /api/aozora-fulltext
+
+クエリは `workId`。`{ title, author, content }` を返します。`content` はタグとルビを除いた全文です。
+
+## POST /api/aozora-excerpt
+
+| 項目 | 説明 |
+|---|---|
+| `workId` | 作品ID |
+| `difficulty` | 学年。省略時は中学3年生 |
+| `sentenceCount` | 文数。省略時は8（画面からは常に指定する） |
+| `startMode` | `auto`・`text`・`offset` |
+| `startText` | `text` のときの開始位置の説明 |
+| `startOffset` | `offset` のときの、全文中の文字位置（数値） |
+
+```json
+{
+  "title": "作品名",
+  "author": "著者名",
+  "source": "青空文庫「作品名」著者名",
+  "cardUrl": "図書カードのURL",
+  "leadText": "リード文、またはnull",
+  "content": "抜粋した本文"
+}
+```
+
+## POST /api/prepare-reading
+
+| 項目 | 説明 |
+|---|---|
+| `content`、`title` | 本文とタイトル |
+| `difficulty` | 学年、またはサンプルの難易度。省略時は中学3年生 |
+| `questionCount` | 設問数。`null` なら4〜6問 |
+| `leadText` | リード文、または `null` |
+
+応答は `{ markedContent, questions, annotations }`。形式は[データ形式](11-data-formats.md)を参照してください。
+
+## POST /api/feedback
+
+| 項目 | 説明 |
+|---|---|
+| `content` | 下線部とルビの記法を含む本文（`markedContent`） |
+| `title`、`leadText` | タイトルとリード文 |
+| `questions` | 設問の配列 |
+| `answers` | 設問IDをキー、回答を値とするオブジェクト |
+
+```json
+{
+  "feedbackItems": [
+    { "id": "q1", "correct": true, "actual": "模範解答", "comment": "コメント" }
+  ],
+  "overallComment": "全体コメント"
+}
+```
+
+## POST /api/summary
+
+`title`・`content`（元の本文）・`leadText` と、`result` を送ります。
+`result` のうちサーバーが使うのは `questions`・`answers`・`feedbackItems` です。
+
+```json
+{
+  "score": 75,
+  "strongPoints": ["良かった点"],
+  "weakPoints": ["改善点"],
+  "readingPattern": "読解パターン",
+  "nextSteps": "次回意識すること"
+}
+```
+
+## POST /api/generate-text
+
+`theme`・`sentenceCount`・`difficulty` を送ると、`text/event-stream` で返します。
+
+```
+data: {"text":"生成された文章の一部"}
+
+data: [DONE]
+```
+
+ストリーム開始後はHTTPステータスを変えられないため、失敗時は200のまま `data: {"error":"…"}` を送ります。
+この経路には不具合があります（[既知の問題](14-known-issues.md)）。
