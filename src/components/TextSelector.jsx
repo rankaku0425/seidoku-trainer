@@ -45,7 +45,7 @@ export default function TextSelector({ onStart }) {
     <div className="text-selector">
       <div className="selector-intro">
         <h2>テキストを選んでスタート</h2>
-        <p>文章を一文ずつ読み、設問に答えながら精読力を鍛えましょう。</p>
+        <p>文章を丁寧に読み、設問に答えながら精読力を鍛えましょう。</p>
       </div>
 
       <div className="mode-tabs">

@@ -35,7 +35,7 @@ export default function QuestionPanel({ questions, answers, onChange, onSubmit, 
   return (
     <div className="question-panel">
       <h3>問題</h3>
-      {hasAnyHint && <p className="hint-note">ヒント使用回数は成長記録に記録されます</p>}
+      {hasAnyHint && <p className="hint-note">ヒント使用回数は結果画面に表示されます</p>}
 
       {questions.map((q, index) => (
         <div

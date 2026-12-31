@@ -3,7 +3,7 @@ import { useState } from 'react';
 const STEP_TITLES = [
   'ようこそ',
   'テキストを選ぶ',
-  '一文ずつ問いに答える',
+  '設問に答える',
   'AIがすぐに採点',
   '成長記録',
 ];
@@ -58,7 +58,7 @@ export default function OnboardingGuide({ onClose }) {
         {step === 2 && (
           <>
             <p className="onboarding-step-body">
-              文章を読み終えると、一文ずつ設問に答えていきます。試しに下の問題に答えてみてください。
+              文章を読み終えたら、本文を見ながら設問に答えていきます。試しに下の問題に答えてみてください。
             </p>
             <p className="onboarding-demo-sentence">{DEMO_SENTENCE}</p>
             <p className="onboarding-demo-question">この文の主語はどれですか？</p>

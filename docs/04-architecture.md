@@ -40,13 +40,13 @@ Express（server.js） ──→ Anthropic Claude API（設問・採点・総評
 |---|---|---|
 | `select` | `TextSelector` | 文章と設問の準備ができたら `reading` |
 | `reading` | `SentenceReader` | 採点結果の「結果を見る」で `result` |
-| `result` | `ResultSummary` | 「別のテキストに挑戦」で `select` |
-| `dashboard` | `GrowthDashboard` | 「戻る」で直前の画面 |
+| `result` | `ResultSummary` | 「別のテキストに挑戦」で `select`、「同じテキストを再挑戦」で `reading` |
 
-`dashboard` 以外の画面では、ヘッダーに「使い方」「成長記録」ボタンが出ます。
+成長記録（`GrowthDashboard`）は `screen` とは別の `showDashboard` という状態で開閉します。
+開いている間、元の画面は破棄せずに隠すだけなので、「戻る」を押すと入力中の回答などがそのまま残っています。音読は停止します。
+ヘッダーの「使い方」「成長記録」ボタンは、成長記録を開いている間は表示されません。
 
-画面を切り替えると、元の画面のコンポーネントは破棄されます。
-そのため入力途中の内容は保持されません（[既知の問題](14-known-issues.md)参照）。
+一方、`screen` が切り替わると、元の画面のコンポーネントは破棄され、入力途中の内容は失われます。
 
 ## 1セッションの通信
 

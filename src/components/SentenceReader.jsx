@@ -6,7 +6,7 @@ import { useReadAloud } from '../hooks/useReadAloud';
 
 const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
 
-export default function SentenceReader({ text, onComplete, onBack }) {
+export default function SentenceReader({ text, visible = true, onComplete, onBack }) {
   const [phase, setPhase] = useState('preview'); // 'preview' | 'question' | 'submitting' | 'feedback'
   const [markedContent] = useState(text.markedContent ?? text.content);
   const [questions] = useState(text.questions ?? []);
@@ -34,8 +34,8 @@ export default function SentenceReader({ text, onComplete, onBack }) {
   const readAloud = useReadAloud(speechSentences);
 
   useEffect(() => {
-    if (phase !== 'preview') readAloud.stop();
-  }, [phase]);
+    if (phase !== 'preview' || !visible) readAloud.stop();
+  }, [phase, visible]);
 
   useEffect(() => {
     if (!readAloud.isPlaying || readAloud.activeIndex < 0) return;

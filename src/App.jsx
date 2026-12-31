@@ -9,10 +9,10 @@ import './index.css';
 const ONBOARDING_STORAGE_KEY = 'seidoku-onboarding-seen';
 
 export default function App() {
-  const [screen, setScreen] = useState('select'); // 'select' | 'reading' | 'result' | 'dashboard'
+  const [screen, setScreen] = useState('select'); // 'select' | 'reading' | 'result'
   const [selectedText, setSelectedText] = useState(null);
   const [sessionResult, setSessionResult] = useState(null);
-  const [previousScreen, setPreviousScreen] = useState('select');
+  const [showDashboard, setShowDashboard] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(
     () => !localStorage.getItem(ONBOARDING_STORAGE_KEY)
   );
@@ -33,10 +33,13 @@ export default function App() {
     setScreen('result');
   };
 
-  const openDashboard = () => {
-    setPreviousScreen(screen);
-    setScreen('dashboard');
+  // 準備済みの設問をそのまま使い、同じテキストを最初から解き直す
+  const handleRetry = () => {
+    setSessionResult(null);
+    setScreen('reading');
   };
+
+  const openDashboard = () => setShowDashboard(true);
 
   return (
     <div className="app">
@@ -45,7 +48,7 @@ export default function App() {
           <h1>精読トレーナー</h1>
           <p>文章を一文ずつ丁寧に読む力を鍛えよう</p>
         </div>
-        {screen !== 'dashboard' && (
+        {!showDashboard && (
           <div className="header-actions">
             <button className="header-dashboard-btn" onClick={() => setShowOnboarding(true)}>
               使い方
@@ -58,25 +61,28 @@ export default function App() {
       </header>
       {showOnboarding && <OnboardingGuide onClose={closeOnboarding} />}
       <main className="app-main">
-        {screen === 'select' && <TextSelector onStart={handleStart} />}
-        {screen === 'reading' && selectedText && (
-          <SentenceReader
-            text={selectedText}
-            onComplete={handleComplete}
-            onBack={() => setScreen('select')}
-          />
-        )}
-        {screen === 'result' && (
-          <ResultSummary
-            text={selectedText}
-            result={sessionResult}
-            onRestart={() => setScreen('select')}
-            onViewDashboard={openDashboard}
-          />
-        )}
-        {screen === 'dashboard' && (
-          <GrowthDashboard onBack={() => setScreen(previousScreen)} />
-        )}
+        {/* 成長記録を開いても元の画面は破棄せず隠すだけにする（入力中の回答の消失・成績の二重保存を防ぐ） */}
+        <div hidden={showDashboard}>
+          {screen === 'select' && <TextSelector onStart={handleStart} />}
+          {screen === 'reading' && selectedText && (
+            <SentenceReader
+              text={selectedText}
+              visible={!showDashboard}
+              onComplete={handleComplete}
+              onBack={() => setScreen('select')}
+            />
+          )}
+          {screen === 'result' && (
+            <ResultSummary
+              text={selectedText}
+              result={sessionResult}
+              onRestart={() => setScreen('select')}
+              onRetry={handleRetry}
+              onViewDashboard={openDashboard}
+            />
+          )}
+        </div>
+        {showDashboard && <GrowthDashboard onBack={() => setShowDashboard(false)} />}
       </main>
     </div>
   );

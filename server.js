@@ -36,6 +36,10 @@ const lightLimiter = rateLimit({
   message: { error: 'リクエストが多すぎます。しばらく待ってから再度お試しください。' },
 });
 
+// Express 4は非同期ハンドラーの例外を捕捉せず、未処理のままだとプロセスごと終了する。
+// すべてのAPIをこれで包み、例外を末尾のエラーハンドラーに渡す
+const asyncRoute = (handler) => (req, res, next) => handler(req, res, next).catch(next);
+
 const difficultyGuide = {
   '小学1〜2年生': 'ひらがな中心・非常に平易な問い。主語と述語の確認が中心。選択肢形式を多用。',
   '小学3〜4年生': '平易な言葉で問う。接続詞や指示語の初歩的な問いを含める。',
@@ -171,16 +175,21 @@ async function getAozoraList() {
   }
 }
 
+// 青空文庫では「芥川竜之介」のように登録されているため、「龍」と「竜」を区別せずに検索する
+const normalizeForSearch = (text) => text.replaceAll('龍', '竜');
+
 // 青空文庫の作品検索（タイトル・著者名の部分一致、著作権切れのみ）
-app.get('/api/aozora-search', lightLimiter, async (req, res) => {
-  const q = (req.query.q ?? '').trim();
+app.get('/api/aozora-search', lightLimiter, asyncRoute(async (req, res) => {
+  const rawQuery = req.query.q ?? '';
+  if (typeof rawQuery !== 'string') return res.status(400).json({ error: '検索語の形式が正しくありません' });
+  const q = normalizeForSearch(rawQuery.trim());
   if (!q) return res.json({ results: [] });
 
   try {
     const list = await getAozoraList();
     const keywords = q.split(/\s+/).filter(Boolean);
     const results = list
-      .filter((item) => keywords.every((kw) => item.title.includes(kw) || item.author.includes(kw)))
+      .filter((item) => keywords.every((kw) => normalizeForSearch(item.title).includes(kw) || normalizeForSearch(item.author).includes(kw)))
       .slice(0, 30)
       .map(({ workId, title, author, note, cardUrl }) => ({ workId, title, author, note, cardUrl }));
     res.json({ results });
@@ -188,7 +197,7 @@ app.get('/api/aozora-search', lightLimiter, async (req, res) => {
     console.error('aozora-search error:', err);
     res.status(500).json({ error: '青空文庫の検索に失敗しました' });
   }
-});
+}));
 
 // 青空文庫のXHTML本文からルビ等を除去してプレーンテキスト化する
 function extractAozoraPlainText(html) {
@@ -232,7 +241,7 @@ async function fetchAozoraWork(workId) {
 }
 
 // 作品全文を取得（開始位置をユーザーが自分で選ぶモーダル用）
-app.get('/api/aozora-fulltext', lightLimiter, async (req, res) => {
+app.get('/api/aozora-fulltext', lightLimiter, asyncRoute(async (req, res) => {
   const { workId } = req.query;
 
   try {
@@ -242,10 +251,10 @@ app.get('/api/aozora-fulltext', lightLimiter, async (req, res) => {
     console.error('aozora-fulltext error:', err);
     res.status(500).json({ error: '全文の取得に失敗しました' });
   }
-});
+}));
 
 // AIによる抜粋作成（原文はそのまま抜き出し、必要な場合のみリード文を付す）
-app.post('/api/aozora-excerpt', aiLimiter, async (req, res) => {
+app.post('/api/aozora-excerpt', aiLimiter, asyncRoute(async (req, res) => {
   const { workId, difficulty, sentenceCount, startMode, startText, startOffset } = req.body;
 
   try {
@@ -328,10 +337,10 @@ ${startInstruction}
     console.error('aozora-excerpt error:', err);
     res.status(500).json({ error: '抜粋の作成に失敗しました' });
   }
-});
+}));
 
 // 精読準備：下線部マーキング + 全文を通した問題生成
-app.post('/api/prepare-reading', aiLimiter, async (req, res) => {
+app.post('/api/prepare-reading', aiLimiter, asyncRoute(async (req, res) => {
   const { content, title, difficulty, questionCount, leadText } = req.body;
 
   const resolvedDifficulty = levelMap[difficulty] ?? difficulty ?? '中学3年生';
@@ -442,7 +451,7 @@ ${content}
     console.error('prepare-reading error:', err);
     res.status(500).json({ error: '問題準備に失敗しました' });
   }
-});
+}));
 
 // AIがマーキングした①〜⑩のうち、どの設問からも参照されていないものを本文から取り除き、
 // 残ったマーカーを①から連番に振り直す（設問のmarkerRefも合わせて付け替える）。
@@ -529,8 +538,9 @@ ${question}
 }
 
 // 全文を通したフィードバック生成
-app.post('/api/feedback', aiLimiter, async (req, res) => {
+app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
   const { content, title, questions, answers, leadText } = req.body;
+  if (!Array.isArray(questions)) return res.status(400).json({ error: '設問の形式が正しくありません' });
 
   // AIの正誤判定に頼らず、文字数指定の設問は事前にチェックしておく
   const charChecks = {};
@@ -628,11 +638,12 @@ ${answersText}
     console.error('feedback error:', err);
     res.status(500).json({ error: 'フィードバック生成に失敗しました' });
   }
-});
+}));
 
 // セッション終了後の総評生成
-app.post('/api/summary', aiLimiter, async (req, res) => {
+app.post('/api/summary', aiLimiter, asyncRoute(async (req, res) => {
   const { title, content, result, leadText } = req.body;
+  if (!result || typeof result !== 'object') return res.status(400).json({ error: '採点結果の形式が正しくありません' });
 
   const questionLog = (result.questions ?? []).map((q, i) => {
     const fi = (result.feedbackItems ?? []).find((f) => f.id === q.id);
@@ -671,10 +682,10 @@ ${questionLog}
     console.error('summary error:', err);
     res.status(500).json({ error: '総評生成に失敗しました' });
   }
-});
+}));
 
 // 文章生成（ストリーミング SSE）
-app.post('/api/generate-text', aiLimiter, async (req, res) => {
+app.post('/api/generate-text', aiLimiter, asyncRoute(async (req, res) => {
   const { theme, sentenceCount, difficulty } = req.body;
 
   res.setHeader('Content-Type', 'text/event-stream');
@@ -723,12 +734,7 @@ app.post('/api/generate-text', aiLimiter, async (req, res) => {
       res.write(`data: ${JSON.stringify({ text })}\n\n`);
     });
 
-    stream.on('error', (err) => {
-      console.error('stream error:', err);
-      res.write(`data: ${JSON.stringify({ error: '生成中にエラーが発生しました' })}\n\n`);
-      res.end();
-    });
-
+    // 生成中のエラーはここで例外になり、下のcatchで一度だけ応答を終了する
     await stream.finalMessage();
     res.write('data: [DONE]\n\n');
     res.end();
@@ -737,13 +743,21 @@ app.post('/api/generate-text', aiLimiter, async (req, res) => {
     res.write(`data: ${JSON.stringify({ error: '文章生成に失敗しました' })}\n\n`);
     res.end();
   }
-});
+}));
 
 // 本番環境: Reactビルドを配信（Vercelでは静的ファイルはプラットフォーム側が配信するため不要）
 if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
   app.use(express.static(join(__dirname, 'dist')));
   app.get('*', (_, res) => res.sendFile(join(__dirname, 'dist', 'index.html')));
 }
+
+// 各APIで処理されなかった例外（不正な入力・JSONの構文エラー・サイズ超過など）をJSONで返す
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status ?? 500;
+  if (status >= 500) console.error('unhandled error:', err);
+  res.status(status).json({ error: status >= 500 ? 'サーバーでエラーが発生しました' : 'リクエストの形式が正しくありません' });
+});
 
 // Vercel（サーバーレス関数）ではapp.listenせず、api/index.jsからこのExpressアプリをそのままエクスポートする
 if (!process.env.VERCEL) {

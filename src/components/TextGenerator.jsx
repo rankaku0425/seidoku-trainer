@@ -102,6 +102,8 @@ export default function TextGenerator({ onUseText }) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      let received = '';
+      let completed = false;
 
       while (true) {
         const { done: streamDone, value } = await reader.read();
@@ -114,14 +116,22 @@ export default function TextGenerator({ onUseText }) {
         for (const line of lines) {
           if (!line.startsWith('data: ')) continue;
           const data = line.slice(6).trim();
-          if (data === '[DONE]') { setDone(true); continue; }
+          if (data === '[DONE]') { completed = true; continue; }
+          let parsed;
           try {
-            const parsed = JSON.parse(data);
-            if (parsed.error) throw new Error(parsed.error);
-            if (parsed.text) setGeneratedText((prev) => prev + parsed.text);
-          } catch { /* skip malformed chunk */ }
+            parsed = JSON.parse(data);
+          } catch {
+            continue; // 壊れたデータは読み飛ばす
+          }
+          if (parsed.error) throw new Error(parsed.error);
+          if (parsed.text) {
+            received += parsed.text;
+            setGeneratedText(received);
+          }
         }
       }
+      // 完了の合図なしに切れた場合、途中までの文章を完成品として扱わない
+      if (!completed || !received.trim()) throw new Error('incomplete stream');
       setDone(true);
     } catch (err) {
       if (err.name !== 'AbortError') {

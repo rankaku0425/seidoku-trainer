@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { saveSession } from '../utils/growthHistory';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 
-export default function ResultSummary({ text, result, onRestart, onViewDashboard }) {
+export default function ResultSummary({ text, result, onRestart, onRetry, onViewDashboard }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -181,10 +181,7 @@ export default function ResultSummary({ text, result, onRestart, onViewDashboard
         <button className="btn-primary" onClick={onRestart}>
           別のテキストに挑戦
         </button>
-        <button
-          className="btn-secondary"
-          onClick={() => window.location.reload()}
-        >
+        <button className="btn-secondary" onClick={onRetry}>
           同じテキストを再挑戦
         </button>
         {onViewDashboard && (
