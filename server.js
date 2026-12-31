@@ -4,7 +4,6 @@ import rateLimit from 'express-rate-limit';
 import Anthropic from '@anthropic-ai/sdk';
 import AdmZip from 'adm-zip';
 import iconv from 'iconv-lite';
-import { createHash, timingSafeEqual } from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { finalizePreparedReading, buildFormatInstructions, buildFormatExamples } from './lib/prepareQuestions.js';
@@ -39,41 +38,6 @@ const lightLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'リクエストが多すぎます。しばらく待ってから再度お試しください。' },
-});
-
-// 合言葉の確認用のレート制限（総当たりを防ぐ）
-const accessLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: 'リクエストが多すぎます。しばらく待ってから再度お試しください。' },
-});
-
-// 合言葉による利用制限。ACCESS_CODEが未設定なら制限しない
-const ACCESS_CODE = process.env.ACCESS_CODE?.trim() || null;
-
-function hasValidAccessCode(req) {
-  if (!ACCESS_CODE) return true;
-  let given;
-  try {
-    // ヘッダーには日本語を直接入れられないため、クライアントがURLエンコードして送る
-    given = decodeURIComponent(req.get('x-access-code') ?? '');
-  } catch {
-    return false;
-  }
-  const hash = (text) => createHash('sha256').update(text).digest();
-  return timingSafeEqual(hash(given), hash(ACCESS_CODE));
-}
-
-// AIを呼び出すAPIに付ける。レート制限の後に置き、誤った合言葉の試行も回数に数える
-function requireAccess(req, res, next) {
-  if (hasValidAccessCode(req)) return next();
-  res.status(401).json({ error: '合言葉が必要です' });
-}
-
-app.get('/api/access', accessLimiter, (req, res) => {
-  res.json({ required: ACCESS_CODE !== null, granted: hasValidAccessCode(req) });
 });
 
 // Express 4は非同期ハンドラーの例外を捕捉せず、未処理のままだとプロセスごと終了する。
@@ -294,7 +258,7 @@ app.get('/api/aozora-fulltext', lightLimiter, asyncRoute(async (req, res) => {
 }));
 
 // AIによる抜粋作成（原文はそのまま抜き出し、必要な場合のみリード文を付す）
-app.post('/api/aozora-excerpt', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+app.post('/api/aozora-excerpt', aiLimiter, asyncRoute(async (req, res) => {
   const { workId, difficulty, sentenceCount, startMode, startText, startOffset } = req.body;
 
   try {
@@ -380,7 +344,7 @@ ${startInstruction}
 }));
 
 // 精読準備：下線部マーキング + 全文を通した問題生成
-app.post('/api/prepare-reading', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+app.post('/api/prepare-reading', aiLimiter, asyncRoute(async (req, res) => {
   const { content, title, difficulty, questionCount, leadText, focusCategories, formats: requestedFormats } = req.body;
 
   const resolvedDifficulty = levelMap[difficulty] ?? difficulty ?? '中学3年生';
@@ -574,7 +538,7 @@ function stripOptionDecoration(text) {
 }
 
 // 全文を通したフィードバック生成
-app.post('/api/feedback', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
   const { content, title, questions, answers, leadText } = req.body;
   if (!Array.isArray(questions)) return res.status(400).json({ error: '設問の形式が正しくありません' });
 
@@ -721,7 +685,7 @@ ${answersText}
 }));
 
 // セッション終了後の総評生成
-app.post('/api/summary', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+app.post('/api/summary', aiLimiter, asyncRoute(async (req, res) => {
   const { title, content, result, leadText } = req.body;
   if (!result || typeof result !== 'object') return res.status(400).json({ error: '採点結果の形式が正しくありません' });
 
@@ -765,7 +729,7 @@ ${questionLog}
 }));
 
 // 文章生成（ストリーミング SSE）
-app.post('/api/generate-text', aiLimiter, requireAccess, asyncRoute(async (req, res) => {
+app.post('/api/generate-text', aiLimiter, asyncRoute(async (req, res) => {
   const { theme, sentenceCount, difficulty } = req.body;
 
   res.setHeader('Content-Type', 'text/event-stream');

@@ -57,7 +57,7 @@ Express（server.js） ──→ Anthropic Claude API（設問・採点・総評
 | 3 | 全問回答して送信したとき | `/api/feedback` |
 | 4 | 結果画面を開いたとき | `/api/summary` |
 
-このほか、起動時に `/api/access` で合言葉の要否を確認し、復習ノートで記述問題を解き直すときに `/api/feedback` を使います。
+このほか、復習ノートで記述問題を解き直すときに `/api/feedback` を使います。
 
 設問の作成を画面遷移の前に済ませることで、読み終わった直後に回答を始められます。
 

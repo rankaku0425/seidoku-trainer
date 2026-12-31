@@ -115,6 +115,5 @@ localStorageの `seidoku-review-notes` に、保存した順の配列で保存�
 | `seidoku-review-notes` | 復習ノート（最大100問） |
 | `seidoku-question-formats` | 出題形式の設定 |
 | `seidoku-focus-weak-skills` | 苦手なスキルを多めに出題するか（`on`・`off`） |
-| `seidoku-access-code` | 入力した合言葉 |
 | `seidoku-tts-voice` | 音読で選んだ音声の `voiceURI` |
 | `seidoku-onboarding-seen` | 使い方ガイドを閉じたら `1` |

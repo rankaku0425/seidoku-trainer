@@ -19,7 +19,6 @@ src/
 
 ```
 App
-├── AccessGate
 ├── OnboardingGuide
 ├── TextSelector
 │   ├── TextGenerator
@@ -39,7 +38,6 @@ App
 
 | ファイル | 役割 |
 |---|---|
-| `AccessGate.jsx` | 合言葉の入力 |
 | `TextSelector.jsx` | テキスト選択画面。出題の設定と、サンプル・自分で入力のタブも担当 |
 | `TextGenerator.jsx` | AIによる文章生成。SSEの受信と表示 |
 | `AozoraSelector.jsx` | 青空文庫の検索・抜粋設定・プレビュー |
@@ -75,7 +73,7 @@ App
 | `weakSkills.js` | 苦手なスキルの判定と、多めに出題する設定の保存 |
 | `reviewNotes.js` | 復習ノートの保存と、復習日の計算 |
 | `readingCues.js` | 一文ずつ読むときの着眼点 |
-| `api.js` | 合言葉を付けたAPI呼び出し |
+| `api.js` | JSONをPOSTする共通処理 |
 | `prepareReadingApi.js` | `/api/prepare-reading` の呼び出し。失敗時は予備の設問を返し、例外は投げない |
 | `growthHistory.js` | 成長記録の読み込み・保存・集計・削除 |
 

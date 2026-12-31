@@ -26,7 +26,6 @@ npm run dev
 |---|---|---|
 | `ANTHROPIC_API_KEY` | ○ | AnthropicのAPIキー |
 | `PORT` | − | APIサーバーのポート。省略時は `3001` |
-| `ACCESS_CODE` | − | 設定すると、AI機能の利用に合言葉が必要になる（[詳細](03-deployment.md#合言葉による利用制限)） |
 | `NODE_ENV` | − | `production` のとき `dist/` も配信する。`npm start` が自動で設定する |
 | `VERCEL` | − | 値があるとポートの待ち受けと `dist/` の配信を行わない（[デプロイ](03-deployment.md)参照） |
 
