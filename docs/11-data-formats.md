@@ -27,11 +27,12 @@ AIが本文に埋め込む記法は2種類です。解析は [`src/utils/textUti
 
 | 項目 | 型 | 説明 |
 |---|---|---|
-| `id` | 文字列 | `q1` など。回答と採点結果を対応させる |
+| `id` | 文字列 | `q1` から順にサーバーが振る。回答と採点結果を対応させる |
 | `type` | `"text"`・`"radio"` | 記述または選択 |
 | `question` | 文字列 | 設問文 |
 | `hint` | 文字列・`null` | ヒント |
 | `options` | 文字列の配列 | 選択肢（`radio` のみ） |
+| `correctAnswer` | 文字列・`null` | 正解の選択肢。必ず `options` のいずれかと一致する（`radio` のみ）。`null` または項目がなければ採点時に決める |
 | `markerRef` | 数値・`null` | 対応する下線部の番号 |
 | `charLimit` | `{ min, max }`・`null` | 文字数条件。`min` と `max` は片方だけでもよい（他方は `null`） |
 | `category` | 文字列 | [6つの読解スキル](01-overview.md#6つの読解スキル)のキー |

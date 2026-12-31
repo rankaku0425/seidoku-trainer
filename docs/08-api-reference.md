@@ -98,7 +98,7 @@
 |---|---|
 | `content` | 下線部とルビの記法を含む本文（`markedContent`） |
 | `title`、`leadText` | タイトルとリード文 |
-| `questions` | 設問の配列 |
+| `questions` | 設問の配列。選択問題の `correctAnswer` も含める |
 | `answers` | 設問IDをキー、回答を値とするオブジェクト |
 
 ```json
@@ -109,6 +109,8 @@
   "overallComment": "全体コメント"
 }
 ```
+
+選択問題の `actual` は必ず `options` のいずれかと一致し、`correct` は回答が `actual` と同じかどうかで決まります。
 
 ## POST /api/summary
 

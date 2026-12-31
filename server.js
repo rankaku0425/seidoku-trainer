@@ -376,6 +376,10 @@ ${content}
      - "expression"（記述・要約力）
    ・設問全体でカテゴリーが偏りすぎないよう、できるだけ多様なcategoryを含めること
 3. 選択肢（radio）は3〜5個程度
+   ・正解は必ず1つだけにし、他の選択肢は本文に照らして明確に誤りとなるようにすること
+   ・正解の選択肢の文を、optionsから一字一句そのまま書き写してcorrectAnswerに設定すること
+   ・正解の並び順が特定の位置に偏らないようにすること
+   ・選択肢には番号や記号を付けず、同じ内容の選択肢を重複させないこと
 4. 記述問題（text）のうち1問以上は、文字数を指定した設問にしてください
    ・例:「〜を40字以内で説明しなさい」「〜を30〜40字でまとめなさい」
    ・その場合は質問文に文字数条件を明記し、charLimitフィールドに具体的な数値を設定すること
@@ -415,6 +419,7 @@ ${content}
       "question": "この文章全体で筆者が最も言いたいことはどれですか？",
       "hint": null,
       "options": ["選択肢1", "選択肢2", "選択肢3"],
+      "correctAnswer": "選択肢2",
       "markerRef": null,
       "charLimit": null,
       "category": "main_idea"
@@ -445,13 +450,29 @@ ${content}
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error('JSON not found');
     const data = JSON.parse(match[0]);
-    const { markedContent, questions } = reconcileMarkers(data.markedContent, data.questions);
+    const { markedContent, questions } = reconcileMarkers(data.markedContent, normalizeQuestions(data.questions));
     res.json({ ...data, markedContent, questions });
   } catch (err) {
     console.error('prepare-reading error:', err);
     res.status(500).json({ error: '問題準備に失敗しました' });
   }
 }));
+
+// AIが作った設問を整える。IDを振り直し、選択問題は重複・空の選択肢を除く。
+// 正解が選択肢の中にない場合はnullにし、採点時に選択肢の中から決める
+function normalizeQuestions(questions) {
+  if (!Array.isArray(questions)) return questions;
+  const normalized = questions.flatMap((q) => {
+    if (q.type !== 'radio') return [q];
+    const rawOptions = (Array.isArray(q.options) ? q.options : []).map((o) => String(o ?? '').trim());
+    const options = [...new Set(rawOptions.filter(Boolean))];
+    const answer = String(q.correctAnswer ?? '').trim();
+    if (options.length < 2) return []; // 選択問題として成立しない
+    return [{ ...q, options, charLimit: null, correctAnswer: options.includes(answer) ? answer : null }];
+  }).map((q, i) => ({ ...q, id: `q${i + 1}` }));
+  if (normalized.length === 0) throw new Error('有効な設問がありません');
+  return normalized;
+}
 
 // AIがマーキングした①〜⑩のうち、どの設問からも参照されていないものを本文から取り除き、
 // 残ったマーカーを①から連番に振り直す（設問のmarkerRefも合わせて付け替える）。
@@ -537,6 +558,45 @@ ${question}
   }
 }
 
+// 正解が決まっていない選択問題（予備の設問など）について、選択肢の中から正解を1つ選ばせる
+async function resolveCorrectOption(q, title, content, leadText) {
+  const prompt = `次の文章と選択問題について、正解の選択肢を1つ選んでください。
+
+【文章タイトル】${title}
+${leadText ? `\n【リード文（本文の前置き）】\n${leadText}\n` : ''}
+【文章本文】
+${content}
+
+【設問】
+${q.question}
+
+【選択肢】
+${formatOptions(q.options)}
+
+正解の番号（1〜${q.options.length}）を、以下のJSON形式のみで返してください（説明不要）:
+{ "correctOption": 1 }`;
+
+  const msg = await client.messages.create({
+    model: 'claude-sonnet-4-6',
+    max_tokens: 256,
+    messages: [{ role: 'user', content: prompt }],
+  });
+  const match = msg.content[0].text.match(/\{[\s\S]*\}/);
+  const answer = match ? q.options[Number(JSON.parse(match[0]).correctOption) - 1] : null;
+  // 選択肢にない答えを表示するより、採点をやり直してもらう
+  if (!answer) throw new Error('選択問題の正解を特定できませんでした');
+  return answer;
+}
+
+function formatOptions(options) {
+  return options.map((o, i) => `${i + 1}. ${o}`).join('\n');
+}
+
+// AIが選択肢を書き写すときに付けがちな番号や「」を除く（比較用）
+function stripOptionDecoration(text) {
+  return String(text ?? '').trim().replace(/^\d+[.．]\s*/, '').replace(/^「(.*)」$/s, '$1').trim();
+}
+
 // 全文を通したフィードバック生成
 app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
   const { content, title, questions, answers, leadText } = req.body;
@@ -544,24 +604,45 @@ app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
 
   // AIの正誤判定に頼らず、文字数指定の設問は事前にチェックしておく
   const charChecks = {};
-  for (const q of questions ?? []) {
+  for (const q of questions) {
+    if (q.type === 'radio') continue;
     const check = checkCharLimit(q.charLimit, answers?.[q.id]);
     if (check) charChecks[q.id] = check;
   }
 
-  const answersText = (questions ?? []).map((q, i) => {
-    const check = charChecks[q.id];
-    let note = '';
-    if (check) {
-      note = check.ok
-        ? `\n   [文字数チェック: OK（${check.label}の条件を満たす ${check.len}字）]`
-        : `\n   [文字数チェック: NG（${check.label}の条件を満たさない ${check.len}字）※このため内容に関わらず誤答です]`;
-      note += `\n   [この設問のactual（模範解答）は必ず${check.label}に収まる文字数で書くこと]`;
-    }
-    return `Q${i + 1}. ${q.question}\n   回答: 「${answers?.[q.id] || '（未回答）'}」${note}`;
-  }).join('\n');
+  try {
+    // 選択問題の正解は選択肢の中から先に確定させ、正誤もプログラムで判定する（AIには解説だけを任せる）
+    const radioAnswers = Object.fromEntries(await Promise.all(
+      questions.filter((q) => q.type === 'radio').map(async (q) => [
+        q.id,
+        q.options.includes(q.correctAnswer)
+          ? q.correctAnswer
+          : await resolveCorrectOption(q, title, content, leadText),
+      ])
+    ));
 
-  const prompt = `あなたは日本語読解指導の専門家です。生徒が文章全体を読んで問題に回答した内容を評価してください。
+    const answersText = questions.map((q, i) => {
+      if (q.type === 'radio') {
+        const isCorrect = answers?.[q.id] === radioAnswers[q.id];
+        return `Q${i + 1}（id: ${q.id}・選択問題）. ${q.question}
+   選択肢:
+${formatOptions(q.options)}
+   正解: 「${radioAnswers[q.id]}」
+   回答: 「${answers?.[q.id] || '（未回答）'}」
+   [判定: ${isCorrect ? '正解' : '不正解'}（確定済み。変更しないこと）]`;
+      }
+      const check = charChecks[q.id];
+      let note = '';
+      if (check) {
+        note = check.ok
+          ? `\n   [文字数チェック: OK（${check.label}の条件を満たす ${check.len}字）]`
+          : `\n   [文字数チェック: NG（${check.label}の条件を満たさない ${check.len}字）※このため内容に関わらず誤答です]`;
+        note += `\n   [この設問のactual（模範解答）は必ず${check.label}に収まる文字数で書くこと]`;
+      }
+      return `Q${i + 1}（id: ${q.id}・記述問題）. ${q.question}\n   回答: 「${answers?.[q.id] || '（未回答）'}」${note}`;
+    }).join('\n');
+
+    const prompt = `あなたは日本語読解指導の専門家です。生徒が文章全体を読んで問題に回答した内容を評価してください。
 
 【文章タイトル】${title}
 ${leadText ? `\n【リード文（本文の前置き）】\n${leadText}\n` : ''}
@@ -574,7 +655,7 @@ ${answersText}
 【評価方針】
 ・記述問題は完全一致でなくても、意味が合っていれば正解とする
 ・下線部に関する問いは、文脈から意味を正しく読み取れているか評価する
-・選択肢問題は明確に正誤判定する
+・選択問題は正解と判定が確定している。correctには判定を、actualには正解の選択肢をそのまま書き、commentはその判定と正解に沿って、本文を根拠に説明する。他の選択肢を正解とするような説明はしないこと
 ・各問いへのコメントは励ましを含む1文で
 ・文字数条件が指定されている設問のactual（模範解答）は、必ずその条件の文字数に収まるように書くこと。条件を無視して長い/短い模範解答を書かないこと
 
@@ -591,7 +672,6 @@ ${answersText}
   "overallComment": "全体的な励ましとアドバイス（1〜2文）"
 }`;
 
-  try {
     const msg = await client.messages.create({
       model: 'claude-sonnet-4-6',
       max_tokens: 4096,
@@ -603,11 +683,27 @@ ${answersText}
     if (!match) throw new Error('JSON not found in response');
     const data = JSON.parse(match[0]);
 
-    const questionById = Object.fromEntries((questions ?? []).map((q) => [q.id, q]));
+    const itemById = new Map((data.feedbackItems ?? []).map((item) => [item.id, item]));
 
     // AIの判定を鵜呑みにせず、文字数NGの設問は強制的に誤答扱いにする
     // また、模範解答（actual）が文字数条件を無視していた場合はその設問だけ作り直す
-    data.feedbackItems = await Promise.all((data.feedbackItems ?? []).map(async (item) => {
+    // 選択問題は、AIの応答にかかわらず確定済みの正解と判定で上書きする
+    const feedbackItems = await Promise.all(questions.map(async (q) => {
+      const item = itemById.get(q.id);
+
+      if (q.type === 'radio') {
+        const actual = radioAnswers[q.id];
+        const correct = answers?.[q.id] === actual;
+        // AIが別の判定をしていた場合、コメントも矛盾している可能性が高いため差し替える
+        const consistent = item?.comment && item.correct === correct && stripOptionDecoration(item.actual) === stripOptionDecoration(actual);
+        const comment = consistent
+          ? item.comment
+          : correct ? '正解です。本文の内容を正しく読み取れています。'
+          : `正解は「${actual}」です。本文に戻って、根拠となる箇所を確かめてみましょう。`;
+        return { id: q.id, correct, actual, comment };
+      }
+
+      if (!item) return null;
       let result = item;
 
       const userCheck = charChecks[item.id];
@@ -619,8 +715,7 @@ ${answersText}
         };
       }
 
-      const q = questionById[item.id];
-      if (q?.charLimit) {
+      if (q.charLimit) {
         const actualCheck = checkCharLimit(q.charLimit, result.actual);
         if (actualCheck && !actualCheck.ok) {
           const regenerated = await regenerateModelAnswer(q.question, actualCheck.label, title, content, leadText);
@@ -633,7 +728,7 @@ ${answersText}
       return result;
     }));
 
-    res.json(data);
+    res.json({ ...data, feedbackItems: feedbackItems.filter(Boolean) });
   } catch (err) {
     console.error('feedback error:', err);
     res.status(500).json({ error: 'フィードバック生成に失敗しました' });
