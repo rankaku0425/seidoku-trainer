@@ -73,7 +73,7 @@ seidoku-trainer/
 ├── vite.config.js       # Vite設定（/api のプロキシ）
 ├── index.html           # HTMLのひな形（Google Fontsの読み込み）
 ├── .env.example         # 環境変数のひな形
-├── design-mockups/      # デザイン検討用のHTML 12案（アプリからは参照しない）
+├── design-mockups/      # デザイン検討用のHTML 15案（アプリからは参照しない）
 ├── docs/                # このドキュメント
 └── src/                 # フロントエンド
 ```
