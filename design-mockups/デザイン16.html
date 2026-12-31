@@ -1,0 +1,3086 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デザイン案16: 折り角系 - 精読トレーナー</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDPMincho&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<!-- 現在のアプリのCSS（src/index.css の写し） -->
+<style>
+/* ===== CSS Variables =====
+   デザイン5（製図・ブループリント系）の方向性:
+   紙のような質感は保ちつつ、青みがかったブループリント配色・直角の枠線・
+   等幅フォントによるラベル表記で「製図」らしい精密な印象にする */
+:root {
+  --primary: #e2622c;
+  --primary-dark: #c14f1f;
+  --primary-light: #fbe8de;
+  --success: #2d6a4f;
+  --success-light: #d4edda;
+  --error: #c0392b;
+  --error-light: #fde8e7;
+  --warning: #b3691a;
+  --warning-light: #f6e6cf;
+  --text: #16324a;
+  --text-muted: #5c7688;
+  --border: rgba(22, 50, 74, 0.28);
+  --grid: rgba(22, 50, 74, 0.09);
+  --bg: #eef3f5;
+  --card: #f5f8f9;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --shadow: none;
+  --shadow-md: none;
+  --ink: #16324a;
+  /* 見出し・本文用フォント。ブループリント系では装飾的な明朝は使わずゴシック体に統一 */
+  --serif: 'Noto Sans JP', sans-serif;
+  --mono: 'JetBrains Mono', 'Noto Sans JP', sans-serif;
+  /* ヘッダーの実測に近い高さ。sticky化した本文パネルの top / 高さ計算の基準にする */
+  --header-h: 88px;
+}
+
+/* ===== Reset ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(0deg, var(--grid) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 28px);
+  color: var(--text);
+  line-height: 1.75;
+  min-height: 100vh;
+}
+
+/* ===== App Layout ===== */
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  background: var(--ink);
+  color: #faf8f3;
+  padding: 18px 24px;
+  box-shadow: 0 2px 6px rgba(44, 36, 22, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  min-height: var(--header-h);
+  box-sizing: border-box;
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.header-dashboard-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #faf8f3;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+
+.header-dashboard-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.header-inner h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-family: var(--serif);
+  letter-spacing: 0.04em;
+}
+
+.header-inner p {
+  font-size: 0.82rem;
+  opacity: 0.7;
+  margin-top: 3px;
+  letter-spacing: 0.02em;
+}
+
+.app-main {
+  flex: 1;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 32px 20px;
+}
+
+/* ===== Buttons ===== */
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 12px 28px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 10px 20px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-family: var(--mono);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.btn-secondary:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ===== Text Input ===== */
+.text-input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.text-input:focus {
+  border-color: var(--primary);
+}
+
+.char-limit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.textarea-input {
+  resize: vertical;
+  line-height: 1.7;
+  min-height: 72px;
+}
+
+.char-counter {
+  align-self: flex-end;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.char-counter.ok {
+  color: var(--success);
+}
+
+.char-counter.over {
+  color: var(--error);
+}
+
+/* ===== Error ===== */
+.error-message {
+  background: var(--error-light);
+  color: var(--error);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  margin-top: 12px;
+}
+
+/* ===== TextSelector ===== */
+.text-selector {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.selector-intro {
+  margin-bottom: 28px;
+}
+
+.selector-intro h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.selector-intro p {
+  color: var(--text-muted);
+}
+
+.mode-tabs {
+  display: flex;
+  gap: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  margin-bottom: 20px;
+  width: fit-content;
+  flex-wrap: wrap;
+}
+
+.mode-tab {
+  background: transparent;
+  border: none;
+  border-right: 1.5px solid var(--ink);
+  padding: 9px 20px;
+  font-size: 0.85rem;
+  font-family: var(--mono);
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mode-tab:last-child {
+  border-right: none;
+}
+
+.mode-tab.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.sample-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sample-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.sample-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.sample-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.sample-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.sample-title {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.sample-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.sample-preview {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.custom-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.custom-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--text);
+  outline: none;
+  resize: vertical;
+  line-height: 1.7;
+  transition: border-color 0.15s;
+}
+
+.custom-textarea:focus {
+  border-color: var(--primary);
+}
+
+.sentence-count-preview {
+  font-size: 0.85rem;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.start-btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 1rem;
+  margin-bottom: 36px;
+}
+
+.how-to {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+
+.how-to h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--text-muted);
+}
+
+.how-to ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.how-to li {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.how-to strong {
+  color: var(--primary);
+}
+
+/* ===== TextGenerator ===== */
+.text-generator {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.gen-settings {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gen-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gen-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.gen-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gen-select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--text);
+  background: white;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.gen-select:focus {
+  border-color: var(--primary);
+}
+
+.theme-input-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.theme-or {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.gen-custom-input {
+  /* inherits .text-input */
+}
+
+.detail-toggle {
+  background: none;
+  border: none;
+  font-size: 0.82rem;
+  color: var(--primary);
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+}
+
+.detail-toggle:hover {
+  text-decoration: underline;
+}
+
+.simple-length-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.length-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.length-tab.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.length-hint {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.length-tab.active .length-hint {
+  color: var(--primary);
+}
+
+.custom-length-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slider-value-display {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.slider-current {
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--primary);
+}
+
+.slider-approx {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.length-slider {
+  width: 100%;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.slider-endpoints {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.gen-btn {
+  padding: 13px;
+  font-size: 1rem;
+  width: 100%;
+}
+
+/* 出力エリア */
+.gen-output {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.gen-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gen-progress .progress-bar-container {
+  flex: 1;
+}
+
+.gen-progress-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  min-width: 34px;
+  text-align: right;
+}
+
+.gen-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+}
+
+.gen-loading-text {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.gen-loading-ellipsis {
+  display: inline-block;
+  animation: fadeInOut 1.4s ease-in-out infinite;
+}
+
+@keyframes fadeInOut {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.gen-text-display {
+  border-left: 3px solid var(--primary);
+  padding: 4px 18px;
+}
+
+.gen-text {
+  font-size: 1rem;
+  line-height: 2.1;
+  color: var(--text);
+}
+
+.gen-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--primary);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: blink 0.7s step-end infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+.gen-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-left: 3px solid var(--primary);
+  padding: 8px 14px;
+  animation: fadeSlideIn 0.4s ease;
+}
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.tip-mark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-top: 2px;
+  letter-spacing: 0.02em;
+}
+
+.gen-tip p {
+  font-size: 0.88rem;
+  color: var(--primary-dark);
+  line-height: 1.6;
+}
+
+.gen-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gen-actions .btn-primary {
+  flex: 1;
+  min-width: 200px;
+  padding: 13px;
+}
+
+/* ===== PreviewScreen ===== */
+.preview-screen {
+  max-width: 720px;
+  margin: 0 auto;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.preview-header {
+  border-bottom: 1.5px solid var(--border);
+  padding-bottom: 20px;
+}
+
+.preview-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.preview-header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.preview-meta {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.preview-body {
+  max-height: 50vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.preview-body-vertical {
+  max-height: none;
+  height: 55vh;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.preview-text {
+  font-size: 1rem;
+  line-height: 2.3;
+  color: var(--text);
+  font-family: var(--serif);
+}
+
+.preview-text.text-size-sm { font-size: 0.88rem; }
+.preview-text.text-size-lg { font-size: 1.25rem; }
+
+.lead-text {
+  font-size: 0.9rem;
+  line-height: 2;
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.03);
+  border-left: 3px solid var(--border);
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 4px;
+  font-style: italic;
+}
+
+.lead-text.text-vertical {
+  border-left: none;
+  border-right: 3px solid var(--border);
+  margin-bottom: 0;
+}
+
+.reader-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ===== 縦書きモード ===== */
+.writing-mode-toggle {
+  display: flex;
+  gap: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.writing-mode-btn {
+  background: transparent;
+  border: none;
+  border-right: 1.5px solid var(--ink);
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.writing-mode-btn:last-child {
+  border-right: none;
+}
+
+.writing-mode-btn.active {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.vertical-text-flow {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.preview-body-vertical .vertical-text-flow {
+  height: 100%;
+}
+
+.text-panel-vertical .vertical-text-flow {
+  flex: 1;
+  min-height: 0;
+}
+
+.text-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  flex-shrink: 0;
+}
+
+/* 本文（折り返しが必要な列）だけを枠いっぱいの高さにする。
+   リード文・注釈は内容に合わせた高さのまま上詰めにする（align-items: flex-start）ことで、
+   枠の高さいっぱいに引き伸ばされて上下が見切れたように見える問題を防ぐ */
+.preview-text.text-vertical,
+.full-text.text-vertical {
+  height: 100%;
+  /* 上下の余白がないと、字間・行間の丸め誤差で先頭・末尾の文字が overflow-y: hidden に見切れることがあるため余白を確保する */
+  padding: 6px 0;
+}
+
+/* .full-text の flex:1/overflow-y:auto は横書き用なので縦書き時は無効化する */
+.full-text.text-vertical {
+  flex: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.preview-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 8px;
+  border-top: 1.5px solid var(--border);
+}
+
+.preview-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.preview-ready-btn {
+  padding: 14px 48px;
+  font-size: 1.05rem;
+}
+
+/* ===== SentenceReader ===== */
+.sentence-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.progress-bar-container {
+  height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.progress-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.reader-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.reader-layout-vertical {
+  grid-template-columns: 1.3fr 1fr;
+}
+
+@media (max-width: 768px) {
+  .reader-layout,
+  .reader-layout-vertical {
+    grid-template-columns: 1fr;
+  }
+}
+
+.text-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  position: sticky;
+  top: calc(var(--header-h) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.text-panel-horizontal {
+  height: calc(100vh - var(--header-h) - 36px);
+  overflow: hidden;
+}
+
+.text-panel-vertical {
+  height: calc(100vh - var(--header-h) - 36px);
+}
+
+@media (max-width: 768px) {
+  .text-panel {
+    position: static;
+  }
+  .text-panel-horizontal {
+    height: 45vh;
+  }
+  .text-panel-vertical {
+    height: 55vh;
+  }
+}
+
+.text-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--border);
+  flex-shrink: 0;
+}
+
+.text-panel-header h3 {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.full-text {
+  font-size: 0.92rem;
+  line-height: 2.2;
+  font-family: var(--serif);
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1;
+  min-height: 0;
+  padding-right: 6px;
+}
+
+.full-text.text-size-sm { font-size: 0.8rem; }
+.full-text.text-size-lg { font-size: 1.15rem; }
+
+.full-text::-webkit-scrollbar,
+.preview-body::-webkit-scrollbar,
+.preview-body-vertical::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.full-text::-webkit-scrollbar-thumb,
+.preview-body::-webkit-scrollbar-thumb,
+.preview-body-vertical::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.full-text::-webkit-scrollbar-thumb:hover,
+.preview-body::-webkit-scrollbar-thumb:hover,
+.preview-body-vertical::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+.sentence-span {
+  transition: background 0.2s, color 0.2s;
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+
+.sentence-span.current {
+  background: #fef9c3;
+  color: #78350f;
+  font-weight: 600;
+  box-shadow: 0 1px 0 #fbbf24;
+}
+
+.sentence-span.done {
+  color: var(--text-muted);
+  opacity: 0.6;
+}
+
+.sentence-span.upcoming {
+  color: var(--text);
+}
+
+.question-panel-wrapper {
+  min-height: 400px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.back-btn {
+  align-self: flex-start;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+}
+
+/* ===== QuestionPanel ===== */
+.question-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.current-sentence-display {
+  border-left: 3px solid var(--primary);
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 14px 18px;
+}
+
+.sentence-text {
+  font-size: 1rem;
+  color: var(--text);
+  line-height: 1.85;
+}
+
+.question-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.question-block-missing {
+  border-left: 3px solid var(--error);
+  padding-left: 10px;
+  margin-left: -13px;
+}
+
+.q-missing-note {
+  font-size: 0.78rem;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.question-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.q-number {
+  background: var(--ink);
+  color: #faf8f3;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  letter-spacing: 0.03em;
+}
+
+.q-text {
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: var(--serif);
+  line-height: 1.6;
+}
+
+.q-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.q-hint.revealed {
+  border-left: 3px solid var(--warning);
+  color: var(--warning);
+  padding: 6px 12px;
+  font-weight: 500;
+  animation: fadeSlideIn 0.3s ease;
+}
+
+.hint-note {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.hint-toggle-btn {
+  align-self: flex-start;
+  background: none;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-family: inherit;
+  font-weight: 600;
+  color: var(--warning);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.hint-toggle-btn:hover:not(:disabled) {
+  border-color: var(--warning);
+  background: var(--warning-light);
+}
+
+.hint-toggle-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.radio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.radio-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.radio-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.radio-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.radio-card.selected .radio-label {
+  color: var(--primary);
+}
+
+.radio-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.relation-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.relation-card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.relation-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.relation-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.relation-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.relation-card.selected .relation-label {
+  color: var(--primary);
+}
+
+.relation-example {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.submit-btn {
+  margin-top: 4px;
+  padding: 13px;
+  font-size: 1rem;
+}
+
+/* ===== FeedbackPanel ===== */
+.feedback-panel {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.feedback-panel h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.feedback-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.feedback-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.feedback-badge.correct {
+  background: var(--success-light);
+  color: var(--success);
+}
+
+.feedback-badge.incorrect {
+  background: var(--error-light);
+  color: var(--error);
+}
+
+.feedback-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feedback-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.feedback-label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.feedback-answer {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.feedback-model-answer {
+  font-size: 0.88rem;
+  color: var(--success);
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--success);
+  padding: 2px 2px 3px;
+  display: inline-block;
+}
+
+.feedback-question-text {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  line-height: 1.5;
+}
+
+.feedback-comment {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.overall-feedback {
+  border-left: 3px solid var(--primary);
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  color: var(--primary-dark);
+  line-height: 1.65;
+}
+
+/* ===== ResultSummary ===== */
+.result-summary {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.result-summary h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.text-title {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 1rem;
+  margin-top: -20px;
+}
+
+.score-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  border-top: 4px solid var(--primary);
+}
+
+.score-counts {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.score-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.count-mark {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.score-count.correct .count-mark { color: var(--success); }
+.score-count.incorrect .count-mark { color: var(--error); }
+
+.count-num {
+  font-size: 2rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  line-height: 1;
+  color: var(--ink);
+}
+
+.count-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.score-sep {
+  font-size: 1.6rem;
+  color: var(--border);
+  font-weight: 300;
+  align-self: center;
+}
+
+.score-points {
+  font-size: 2.8rem;
+  font-weight: 700;
+  font-family: var(--mono);
+  color: var(--primary);
+  line-height: 1;
+}
+
+.score-points-unit {
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.score-detail {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.hint-usage-badge {
+  font-size: 0.82rem;
+  color: var(--warning);
+  border-left: 3px solid var(--warning);
+  padding: 5px 12px;
+  font-weight: 600;
+}
+
+.result-summary h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: -16px;
+}
+
+.sentence-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sentence-review-card {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  border-left: 4px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sentence-review-card.all-correct {
+  border-left-color: var(--success);
+}
+
+.sentence-review-card.has-mistake {
+  border-left-color: var(--error);
+}
+
+.review-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.review-num {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.review-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.sentence-review-card.all-correct .review-status {
+  color: var(--success);
+}
+
+.sentence-review-card.has-mistake .review-status {
+  color: var(--error);
+}
+
+.review-sentence {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.review-details {
+  display: flex;
+  gap: 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.review-details .correct {
+  color: var(--success);
+}
+
+.review-details .incorrect {
+  color: var(--error);
+}
+
+.loading-message {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 24px;
+  font-size: 0.9rem;
+}
+
+.ai-summary {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ai-summary h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  font-family: var(--serif);
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.summary-pattern {
+  border-left: 3px solid var(--primary);
+  padding: 8px 16px;
+}
+
+.pattern-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 6px;
+}
+
+.summary-pattern p {
+  font-size: 0.95rem;
+  color: var(--primary-dark);
+  font-weight: 500;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summary-strong,
+.summary-weak {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-strong h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.summary-weak h4 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.summary-strong ul,
+.summary-weak ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-strong li,
+.summary-weak li {
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.next-steps {
+  background: rgba(0, 0, 0, 0.03);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+}
+
+.next-steps h4 {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+.next-steps p {
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.65;
+}
+
+.result-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding-bottom: 32px;
+}
+
+.result-actions .btn-primary {
+  padding: 13px 32px;
+}
+
+/* ===== ブループリント: メタ情報・ラベル類を等幅フォントに =====
+   日本語部分はフォントスタックのフォールバックで自動的にNoto Sans JPが使われる */
+.sample-meta,
+.preview-meta,
+.q-number,
+.feedback-label,
+.history-date,
+.review-num,
+.count-label,
+.category-rate,
+.aozora-result-author,
+.aozora-excerpt-source,
+.length-hint,
+.slider-approx,
+.slider-endpoints {
+  font-family: var(--mono);
+}
+
+/* ===== ブループリント: 選択カード類の外枠 ===== */
+.sample-card,
+.aozora-result-card,
+.radio-card,
+.length-tab,
+.relation-card,
+.onboarding-demo-option,
+.sentence-review-card {
+  border-color: var(--ink);
+}
+
+/* ===== ブループリント: 主要パネルの外枠とクロップマーク =====
+   デザイン5（製図・ブループリント系）の意匠。淡い罫線ではなく実線の紺色枠で
+   パネルを縁取り、対角2箇所に製図のトンボ（クロップマーク）風の角飾りを添える */
+.preview-screen,
+.question-panel,
+.feedback-panel,
+.score-card,
+.ai-summary,
+.gen-settings,
+.gen-output,
+.growth-dashboard,
+.onboarding-modal,
+.aozora-excerpt-settings,
+.aozora-excerpt-preview,
+.aozora-fulltext-modal,
+.how-to {
+  position: relative;
+  border-color: var(--ink);
+}
+
+/* .text-panel は position: sticky（画面追尾）を維持しつつ枠色だけ合わせる。
+   sticky も absolute な子要素（クロップマーク）の起点になれるため position: relative は不要 */
+.text-panel {
+  border-color: var(--ink);
+}
+
+.preview-screen::before,
+.text-panel::before,
+.question-panel::before,
+.feedback-panel::before,
+.score-card::before,
+.ai-summary::before,
+.gen-settings::before,
+.gen-output::before,
+.growth-dashboard::before,
+.onboarding-modal::before,
+.aozora-excerpt-settings::before,
+.aozora-excerpt-preview::before,
+.aozora-fulltext-modal::before,
+.how-to::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+.preview-screen::after,
+.text-panel::after,
+.question-panel::after,
+.feedback-panel::after,
+.score-card::after,
+.ai-summary::after,
+.gen-settings::after,
+.gen-output::after,
+.growth-dashboard::after,
+.onboarding-modal::after,
+.aozora-excerpt-settings::after,
+.aozora-excerpt-preview::after,
+.aozora-fulltext-modal::after,
+.how-to::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid var(--ink);
+  border-right: 2px solid var(--ink);
+  pointer-events: none;
+}
+
+/* ===== 下線部マーカー ===== */
+.marked-text {
+  line-height: 2.4;
+}
+
+.text-marker {
+  display: inline;
+  position: relative;
+  white-space: nowrap;
+}
+
+.text-marker-active .marker-underline {
+  background-color: var(--primary-light);
+  border-radius: 2px;
+}
+
+/* ハイライトではなく傍線（横書きは下線、縦書きは右の縦線）で対象語句を示す */
+.marker-underline {
+  border-bottom: 2px solid var(--primary);
+  padding: 0 2px 4px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.marker-underline rt {
+  margin-bottom: 0.35em;
+}
+
+/* 縦書きでは傍線を「地の文字とルビの境目」に固定表示し、ルビが線の外（右）に来るようにする */
+.text-vertical .marker-underline {
+  border-bottom: none;
+  border-right: none;
+  background-image: linear-gradient(var(--primary), var(--primary));
+  background-repeat: no-repeat;
+  background-position: 1.3em 0;
+  background-size: 2px 100%;
+  padding: 2px 1.3em 0 0;
+}
+
+.text-vertical .marker-underline rt {
+  margin-right: 0.2em;
+}
+
+/* 傍線が複数行に折り返されても崩れないよう、番号は絶対配置にせず文字送りの一部として配置する */
+.marker-number {
+  font-size: 0.68em;
+  color: var(--primary);
+  font-weight: 700;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1px;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.text-vertical .marker-number {
+  vertical-align: baseline;
+  line-height: normal;
+  margin-left: 0;
+  margin-bottom: 2px;
+}
+
+/* ===== ルビ ===== */
+rt {
+  font-size: 0.68em;
+  line-height: 1;
+  color: var(--text);
+  font-weight: 700;
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+/* ルビが上下の行・隣接する文字とかぶらないよう行間・字間を広げる */
+.preview-text,
+.full-text.marked-text {
+  line-height: 2.6;
+}
+
+.preview-text.text-vertical,
+.full-text.text-vertical {
+  line-height: 2.1;
+  letter-spacing: 0.08em;
+}
+
+/* ===== 語句の説明（注釈） ===== */
+.text-annotations {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+}
+
+.text-annotations.text-vertical {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  border-right: 1px dashed var(--border);
+  padding-right: 14px;
+}
+
+.text-annotations.text-vertical .text-annotations-title {
+  margin-bottom: 0;
+  margin-left: 10px;
+}
+
+.text-annotations-body {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.text-annotations.text-vertical .text-annotations-body {
+  margin-left: 8px;
+}
+
+.text-annotations-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.text-annotations-list {
+  margin: 0;
+}
+
+.text-annotation-item {
+  display: flex;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.text-annotation-item dt {
+  font-weight: 700;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.text-annotation-item dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ===== QuestionPanel ヘッダー ===== */
+.question-panel h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 10px;
+}
+
+/* ===== ボタン内ローディング ===== */
+.btn-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.loading-spinner-sm {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ===== ResultSummary 振り返り詳細 ===== */
+.review-details-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+/* ===== 青空文庫セレクター ===== */
+.aozora-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.aozora-search-row {
+  display: flex;
+  gap: 10px;
+}
+
+.aozora-search-row .text-input {
+  flex: 1;
+}
+
+.aozora-search-btn {
+  width: auto;
+  padding: 0 24px;
+  white-space: nowrap;
+}
+
+.aozora-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.aozora-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.aozora-result-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.aozora-result-card input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.aozora-result-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.aozora-result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aozora-result-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.aozora-result-author {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.aozora-excerpt-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.aozora-excerpt-settings h3 {
+  margin: 0;
+}
+
+.question-count-auto {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.question-count-auto strong {
+  color: var(--primary);
+}
+
+.aozora-excerpt-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.aozora-excerpt-preview h3 {
+  margin: 0;
+}
+
+.aozora-excerpt-source {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.aozora-excerpt-text {
+  font-size: 0.95rem;
+  line-height: 2.1;
+  color: var(--text);
+  font-family: var(--serif);
+  max-height: 40vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* ===== 音読モード（TTS） ===== */
+.read-aloud-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.read-aloud-btn {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+}
+
+.read-aloud-rate {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  background: white;
+  cursor: pointer;
+}
+
+.read-aloud-voice {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  background: white;
+  cursor: pointer;
+  max-width: 220px;
+}
+
+.speech-sentence {
+  transition: background 0.2s, color 0.2s;
+  border-radius: 3px;
+}
+
+.speech-sentence-active {
+  background: var(--warning-light);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--warning-light);
+}
+
+/* ===== 成長ダッシュボード ===== */
+.growth-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dashboard-header h2 {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.dashboard-empty {
+  color: var(--text-muted);
+  padding: 32px 0;
+  text-align: center;
+}
+
+.dashboard-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.radar-grid {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.radar-axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.radar-shape {
+  fill-opacity: 0.18;
+  stroke-width: 2;
+}
+
+.radar-label {
+  font-size: 11px;
+  fill: var(--text-muted);
+  font-family: 'Noto Sans JP', sans-serif;
+}
+
+.dashboard-legend {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.dashboard-category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.category-name {
+  width: 120px;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.category-bar-track {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.category-bar-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 4px;
+}
+
+.category-rate {
+  width: 60px;
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.dashboard-history-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-top: 1.5px solid var(--border);
+  padding-top: 16px;
+}
+
+.dashboard-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+}
+
+.history-date {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  width: 90px;
+}
+
+.history-title {
+  flex: 1;
+  color: var(--text);
+}
+
+.history-score {
+  color: var(--primary);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ===== 使い方ガイド（初回オンボーディング） ===== */
+.onboarding-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(44, 36, 22, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.onboarding-modal {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px;
+  max-width: 480px;
+  width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.onboarding-step-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-family: var(--serif);
+}
+
+.onboarding-step-body {
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.onboarding-mode-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.onboarding-mode-chip {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.onboarding-demo-sentence {
+  border-left: 3px solid var(--primary);
+  padding: 10px 14px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.onboarding-demo-question {
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.onboarding-demo-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.onboarding-demo-option {
+  border: 2px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  text-align: left;
+  background: white;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.onboarding-demo-option.correct {
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.onboarding-demo-option.incorrect {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.onboarding-demo-feedback {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+
+.onboarding-demo-feedback.correct {
+  border-left: 3px solid var(--success);
+  color: var(--success);
+}
+
+.onboarding-demo-feedback.incorrect {
+  border-left: 3px solid var(--error);
+  color: var(--error);
+}
+
+.onboarding-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border-top: 1.5px solid var(--border);
+  padding-top: 16px;
+}
+
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.onboarding-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s, width 0.15s;
+}
+
+.onboarding-dot.active {
+  background: var(--primary);
+  width: 20px;
+  border-radius: 4px;
+}
+
+.onboarding-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.onboarding-nav-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.onboarding-skip {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ===== 青空文庫: 抜粋の開始位置を本文から選ぶ ===== */
+.start-offset-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.start-offset-preview {
+  font-size: 0.9rem;
+  color: var(--text);
+  border-left: 3px solid var(--primary);
+  padding: 8px 12px;
+}
+
+.start-offset-preview.empty {
+  color: var(--text-muted);
+  border-left-color: var(--border);
+}
+
+.aozora-fulltext-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(44, 36, 22, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.aozora-fulltext-modal {
+  background: var(--card);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  max-width: 640px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.aozora-fulltext-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aozora-fulltext-header h3 {
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+
+.aozora-fulltext-close {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.aozora-fulltext-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.aozora-fulltext-body {
+  overflow-y: auto;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  font-family: var(--serif);
+  font-size: 0.95rem;
+  line-height: 1.9;
+}
+
+.aozora-fulltext-sentence {
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.1s, color 0.1s;
+}
+
+.aozora-fulltext-sentence:hover {
+  background: var(--border);
+}
+
+.aozora-fulltext-sentence:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.aozora-fulltext-sentence.selected {
+  background: var(--primary);
+  color: white;
+}
+
+.aozora-fulltext-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1.5px solid var(--border);
+  padding-top: 14px;
+}
+
+/* ===== 根拠の強調 ===== */
+.evidence-sentence {
+  background: var(--warning-light);
+  box-shadow: 0 0 0 2px var(--warning-light);
+}
+
+.feedback-evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  padding-left: 10px;
+  border-left: 3px solid var(--warning);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+/* ===== 一文ずつ読むモード ===== */
+.reading-style-toggle {
+  width: fit-content;
+  margin-top: 12px;
+}
+
+.step-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.step-sentence {
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+.step-sentence-current {
+  opacity: 1;
+  background: var(--warning-light);
+}
+
+.step-cues {
+  border-left: 3px solid var(--primary);
+  padding: 6px 16px;
+  min-height: 110px;
+  font-size: 0.9rem;
+}
+
+.step-cues-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.step-cues ul {
+  padding-left: 18px;
+}
+
+.step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.step-nav .btn-secondary:disabled,
+.gen-actions .btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.step-count {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+}
+
+/* ===== 復習ノート ===== */
+.header-badge {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 0 0.4em;
+  background: var(--primary);
+  text-align: center;
+}
+
+.review-lead {
+  font-size: 0.9rem;
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.review-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--border);
+}
+
+.review-item-due {
+  border-color: var(--primary);
+}
+
+.review-item-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.review-item-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.review-item-actions button {
+  padding: 8px 14px;
+  font-size: 0.85rem;
+}
+
+.review-saved-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+}
+
+/* ===== 苦手なスキルの出題 ===== */
+.focus-weak {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .app-header {
+    flex-wrap: wrap;
+  }
+  .header-dashboard-btn {
+    padding: 6px 10px;
+    font-size: 0.78rem;
+  }
+  .review-item,
+  .review-saved-note {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ===== 設問の形式 ===== */
+.text-blank {
+  display: inline-block;
+  padding: 0 0.5em;
+  margin: 0 0.15em;
+  border: 1.5px solid var(--ink);
+  background: white;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.text-vertical .text-blank {
+  padding: 0.5em 0;
+  margin: 0.15em 0;
+}
+
+.text-blank-active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.q-format {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.answer-guide {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.truefalse-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.truefalse-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--ink);
+  font-size: 0.9rem;
+}
+
+.truefalse-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.truefalse-btn {
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.truefalse-btn.selected {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.order-item {
+  width: 100%;
+  font-family: inherit;
+  text-align: left;
+}
+
+.order-number {
+  flex-shrink: 0;
+  width: 1.8em;
+  font-family: var(--mono);
+  font-weight: 700;
+  text-align: center;
+  color: var(--primary);
+}
+
+.feedback-answer,
+.feedback-model-answer {
+  white-space: pre-line;
+}
+
+.format-settings {
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.format-settings summary {
+  cursor: pointer;
+}
+
+.format-settings p {
+  margin: 8px 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.format-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.format-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.focus-weak {
+  margin-bottom: 14px;
+}
+
+.radio-card.order-item,
+.radio-card:has(input[type='checkbox']) {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.radio-card:has(input:disabled),
+.order-item:disabled {
+  cursor: not-allowed;
+}
+</style>
+<!-- 案16の差分。これだけで見た目が変わる -->
+<style id="restyle">
+/* ===== 新しい見た目 =====
+   src/index.css の後に重ねるだけの差分。HTMLと配置は変えない。
+   図形の決まり: 角の折れた紙＝選んだもの・見直すもの、○と□＝選択欄、線で描いた○×＝採点 */
+:root {
+  --bg: #e4e9eb; --card: #fff; --text-muted: #4b6273; --border: #ccd6db; --tint: #edf1f3;
+  --fold: 22px; --mono: "BIZ UDPGothic", "Hiragino Sans", "Yu Gothic", sans-serif; --serif: var(--mono);
+  --mincho: "BIZ UDPMincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+body { font-family: var(--mono); background: var(--bg); }
+.header-dashboard-btn, .btn-primary, .btn-secondary, .q-text, .radio-label, .marker-number, rt { font-family: var(--mono); }
+:focus-visible, label:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* 囲み線と四隅の飾りをやめ、地の色との差で紙に見せる */
+.preview-screen, .text-panel, .question-panel, .feedback-panel, .score-card, .ai-summary, .growth-dashboard, .how-to { border: 0; }
+.preview-screen::before, .question-panel::before, .feedback-panel::before, .score-card::before, .ai-summary::before, .growth-dashboard::before, .how-to::before,
+.preview-screen::after, .text-panel::after, .question-panel::after, .feedback-panel::after, .score-card::after, .ai-summary::after, .growth-dashboard::after, .how-to::after { content: none; }
+
+/* 角の折れ */
+.text-panel::before, .preview-screen::before, .sample-card.selected::before, .has-mistake::before, .review-item-due::before {
+  content: ""; position: absolute; top: 0; right: 0; left: auto; width: var(--fold); height: var(--fold); border: 0;
+  background: linear-gradient(45deg, var(--fold-c, #aebdc6) 50%, var(--bg) 50.5%);
+}
+.sample-card.selected, .has-mistake, .review-item-due { position: relative; --fold-c: var(--primary); }
+.review-item-due { --bg: #fff; }
+
+/* ヘッダー */
+.app-header { box-shadow: none; }
+.header-inner { padding-left: 50px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 40'%3E%3Cpath fill='%23fff' d='M0 0H20V14H34V40H0Z'/%3E%3Cpath fill='%23e2622c' d='M20 0L34 14H20Z'/%3E%3Cpath stroke='%2316324a' stroke-width='2.5' d='M7 21H27M7 29H19'/%3E%3C/svg%3E") left center / 34px 40px no-repeat; }
+.header-inner h1 { letter-spacing: .02em; line-height: 1.4; }
+.header-inner p { opacity: 1; color: #c3d0d8; margin: 0; }
+.header-dashboard-btn { background: none; border: 0; padding: 12px 14px; font-weight: 700; }
+.header-dashboard-btn:hover { background: none; text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+
+/* ボタン */
+.btn-primary { letter-spacing: 0; }
+.btn-secondary { background: #fff; border: 1px solid #8fa2ae; color: var(--text); font-weight: 700; }
+.hint-toggle-btn { border: 0; padding: 4px 0; color: var(--text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.hint-toggle-btn:hover:not(:disabled) { background: none; color: var(--primary-dark); }
+
+/* 選択欄は○と□を自前で描く */
+input[type="checkbox"] { appearance: none; width: 18px; height: 18px; flex: none; border: 1.5px solid var(--ink); background: #fff; }
+input[type="checkbox"]:checked { background: var(--ink); box-shadow: inset 0 0 0 3px #fff; }
+input[type="checkbox"]:disabled { border-color: #a9b8c1; }
+
+/* テキスト選択 */
+.selector-intro h2 { font-size: 1.6rem; line-height: 1.5; }
+.format-settings, .focus-weak { border: 0; border-top: 1px solid #b4c1c9; margin: 0; padding: 14px 0; }
+.format-settings summary { font-weight: 700; }
+.focus-weak { margin-bottom: 22px; border-bottom: 1px solid #b4c1c9; }
+.mode-tabs { border: 0; margin: 0; gap: 3px; }
+.mode-tab { border: 0; padding: 11px 24px 11px 18px; background: #cbd6dc; clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%); }
+.mode-tab.active { background: #fff; color: var(--ink); font-weight: 700; }
+.sample-list { gap: 0; background: #fff; }
+.sample-card { border: 0; background: #fff; padding: 20px 24px; }
+.sample-card + .sample-card { border-top: 1px solid var(--border); }
+.sample-card.selected { box-shadow: inset 0 0 0 2px var(--ink); --fold: 30px; }
+.sample-card.selected + .sample-card { border-top-color: transparent; }
+.sample-title { font-size: 1.08rem; }
+.sample-meta { font-family: inherit; }
+.sample-preview { font-size: .92rem; font-family: var(--mincho); color: var(--text); }
+.how-to { background: none; padding: 0; }
+.how-to h3, .how-to strong { color: var(--text); }
+
+/* 本文は教科書と同じ明朝 */
+.preview-text { font-family: var(--mincho); font-size: 1.1rem; }
+.full-text { font-family: var(--mincho); font-size: 1.04rem; }
+.full-text.marked-text, .preview-text { line-height: 2.5; }
+.text-panel-header h3, .text-annotations-title { color: var(--text); }
+.text-panel-header { border-bottom: 1px solid var(--border); padding-right: 12px; }
+.writing-mode-toggle { border: 0; background: var(--tint); }
+.writing-mode-btn { border: 0; padding: 7px 11px; }
+.text-annotations { border-top: 1px solid var(--border); font-family: var(--mono); }
+.text-blank { background: #fff; border: 1.5px solid var(--ink); font-family: var(--mono); font-size: .88em; }
+.evidence-sentence { background: linear-gradient(transparent 58%, #ffd2b5 58%); box-shadow: none; }
+
+/* 設問。選択肢は一つずつ囲まず、罫線で区切る */
+.question-panel { gap: 34px; }
+.question-panel h3, .feedback-panel h3, .ai-summary h3 { border-bottom: 2px solid var(--ink); font-size: 1.1rem; }
+.question-header { align-items: flex-start; gap: 12px; }
+.q-number { border-radius: 0; min-width: 34px; height: 26px; padding: 0 6px; line-height: 26px; text-align: center; font-size: .82rem; letter-spacing: 0; }
+.q-text { font-weight: 700; font-size: 1rem; }
+.q-format { border: 0; padding: 3px 0 0; font-size: .8rem; }
+.radio-group, .truefalse-list { gap: 0; }
+.answer-guide { padding-bottom: 8px; }
+.radio-card, .radio-card.order-item { flex-direction: row; align-items: center; gap: 13px; min-height: 48px; padding: 9px 12px; border: 0; border-top: 1px solid var(--border); background: none; }
+.radio-card:last-child, .truefalse-item:last-child { border-bottom: 1px solid var(--border); }
+.radio-card.selected, .radio-card.order-item.selected { background: var(--tint); border-color: var(--border); }
+.radio-label { font-weight: 400; font-size: .95rem; }
+.radio-card.selected .radio-label { color: var(--ink); font-weight: 700; }
+.radio-card input[type="radio"] + .radio-label::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 13px; border: 1.5px solid var(--ink); border-radius: 50%; vertical-align: -4px; }
+.radio-card.selected input[type="radio"] + .radio-label::before { background: radial-gradient(circle, var(--primary) 0 5px, transparent 5.6px); }
+.radio-card input[type="checkbox"]:checked { background: var(--primary); }
+.order-number { width: 26px; height: 26px; line-height: 23px; border: 1.5px solid var(--ink); color: var(--ink); font-size: .88rem; }
+.selected .order-number { background: var(--ink); color: #fff; }
+.truefalse-item { border: 0; border-top: 1px solid var(--border); padding: 8px 0 8px 12px; font-size: .95rem; }
+.truefalse-buttons { gap: 0; }
+.truefalse-btn { width: 48px; height: 44px; border: 0; background: none; }
+.truefalse-btn, .feedback-badge, .count-mark { font-size: 0 !important; display: grid; place-content: center; }
+.truefalse-btn.selected { background: var(--ink); }
+.truefalse-btn::before, .feedback-badge::before, .count-mark::before { content: ""; width: var(--m, 18px); height: var(--m, 18px); }
+.truefalse-btn:first-child::before, .feedback-badge.correct::before, .correct .count-mark::before { border: var(--w, 2.5px) solid; border-radius: 50%; }
+.truefalse-btn:last-child::before, .feedback-badge.incorrect::before, .incorrect .count-mark::before {
+  background: linear-gradient(currentColor 0 0) center / 100% var(--w, 2.5px) no-repeat, linear-gradient(currentColor 0 0) center / var(--w, 2.5px) 100% no-repeat; transform: rotate(45deg) scale(1.15);
+}
+.text-input { border: 1px solid #8fa2ae; border-radius: 0; font-size: 1rem; }
+.char-counter, .char-counter.ok { color: var(--text-muted); font-weight: 400; }
+
+/* 採点。日本の採点と同じく、正解に朱の○ */
+.feedback-panel { gap: 0; }
+.feedback-item { padding: 22px 0; gap: 18px; border-bottom: 1px solid var(--border); }
+.feedback-badge { background: none !important; width: 38px; height: 38px; border-radius: 0; --m: 34px; --w: 3px; }
+.feedback-badge.correct, .score-count.correct .count-mark { color: var(--primary); }
+.feedback-badge.incorrect, .score-count.incorrect .count-mark { color: var(--ink); }
+.feedback-badge.incorrect { --m: 28px; }
+.feedback-question-text { color: var(--text); font-weight: 700; font-size: .95rem; }
+.feedback-answer, .feedback-model-answer { font-size: .92rem; }
+.feedback-model-answer { border: 0; color: var(--text); font-weight: 700; padding: 0; }
+.feedback-comment { color: var(--text); font-size: .92rem; line-height: 1.75; margin-top: 4px; }
+.feedback-evidence { border: 0; background: var(--tint); padding: 12px 16px; margin-top: 8px; width: 100%; font-size: .9rem; }
+.feedback-evidence p { font-family: var(--mincho); }
+.overall-feedback { border: 0; padding: 22px 0; color: var(--text); font-size: 1rem; }
+
+/* 結果 */
+.score-card { padding: 34px 24px 28px; }
+.count-mark { --m: 30px; --w: 4px; height: 34px; }
+.incorrect .count-mark { --m: 24px; }
+.score-sep { font-size: 0; width: 1px; height: 64px; background: var(--border); }
+.score-points { color: var(--ink); font-size: 3.4rem; letter-spacing: -.02em; }
+.score-points-unit { font-weight: 700; color: var(--text); }
+.sentence-review-list { gap: 0; background: #fff; }
+.sentence-review-card { border: 0; padding: 18px 24px; }
+.sentence-review-card + .sentence-review-card { border-top: 1px solid var(--border); }
+.sentence-review-card.has-mistake .review-status { color: var(--primary-dark); margin-right: 22px; }
+.sentence-review-card.all-correct .review-status { color: var(--text-muted); }
+.review-num { color: var(--text); font-size: .9rem; }
+.review-sentence { font-weight: 700; font-size: .95rem; }
+.review-saved-note { border: 0; padding: 0; }
+.summary-pattern { border: 0; padding: 4px 0 0; }
+.pattern-label, .summary-strong h4, .summary-weak h4, .next-steps h4 { color: var(--text-muted); font-size: .86rem; letter-spacing: 0; }
+.summary-pattern p { color: var(--text); font-size: 1.12rem; font-weight: 700; line-height: 1.75; }
+.summary-strong, .summary-weak { border-top: 1px solid var(--border); padding-top: 14px; }
+.summary-strong ul, .summary-weak ul { list-style: none; padding: 0; }
+.summary-strong li, .summary-weak li { font-size: .92rem; line-height: 1.7; }
+.next-steps { background: var(--tint); border: 0; padding: 16px 20px; }
+
+/* 復習ノート・成長記録 */
+.review-list { gap: 0; border-top: 2px solid var(--ink); }
+.review-item { border: 0; border-bottom: 1px solid var(--border); padding: 18px 0; }
+.review-item-due { padding-right: 34px; background: none; }
+.review-item-meta { font-size: .82rem; }
+.radar-chart { height: 340px; }
+.radar-grid, .radar-axis { stroke: #b9c6cd; }
+.radar-grid:nth-of-type(4) { stroke: var(--ink); stroke-width: 1.5; }
+.radar-label { fill: var(--text); font-family: inherit; font-size: 10.5px; }
+.radar-label:nth-of-type(6n+2), .radar-label:nth-of-type(6n) { transform: translateY(-14px); }
+.radar-label:nth-of-type(6n+3), .radar-label:nth-of-type(6n+5) { transform: translateY(14px); }
+.radar-chart g:last-of-type .radar-shape { fill: var(--primary) !important; stroke: var(--primary) !important; fill-opacity: .72; }
+.radar-chart g:first-of-type .radar-shape { fill: #9fb2bd !important; stroke: var(--ink) !important; fill-opacity: .45; stroke-width: 1.5; }
+.radar-chart g circle { display: none; }
+.legend-swatch { border-radius: 0; width: 14px; height: 14px; }
+.legend-item { color: var(--text); }
+.legend-item:first-child .legend-swatch { background: #cfd9de !important; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.legend-item:last-child .legend-swatch { background: var(--primary) !important; }
+.category-bar-track { background: var(--tint); border-radius: 0; height: 12px; }
+.category-bar-fill { background: var(--ink); border-radius: 0; }
+.category-rate { color: var(--text); font-weight: 700; font-size: .9rem; }
+.dashboard-history-title { border-top: 2px solid var(--ink); }
+.dashboard-history-list { gap: 0; }
+.history-item { background: none; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: .92rem; }
+.history-date { width: 106px; white-space: nowrap; }
+.history-score { color: var(--text); }
+
+@media (max-width: 768px) { .text-panel { position: relative; top: 0; } }
+@media (max-width: 600px) {
+  .app-header { padding: 14px 16px; gap: 6px; }
+  .header-dashboard-btn { padding: 10px 14px 6px 0; font-size: .85rem; }
+  .mode-tab { flex: 1 1 calc(50% - 3px); padding-inline: 12px 16px; }
+  .question-header { flex-wrap: wrap; } .question-header .q-text { flex: 1 1 70%; } .q-format { margin-left: 46px; padding: 0; }
+  .category-name { width: 108px; } .category-rate { width: 44px; } .preview-screen { padding: 28px 20px; }
+  .preview-header-top { flex-direction: column-reverse; } .history-item { font-size: .82rem; gap: 10px; } .history-date { width: 82px; }
+}
+</style>
+<!-- モックの切り替え欄（アプリには含めない） -->
+<style>
+body{padding-bottom:64px}[data-s]:not(.on){display:none}
+#sw{position:fixed;inset:auto 0 0;z-index:99;display:flex;gap:16px;align-items:center;padding:8px 16px;background:#111;color:#fff;font:14px/1.4 sans-serif;overflow-x:auto;white-space:nowrap}
+#sw button{font:inherit;color:#bbb;background:none;border:0;min-height:40px;padding:0 4px;cursor:pointer;flex:none}#sw [aria-pressed=true]{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:6px}#sw .cmp{background:#fff;color:#111;padding:0 14px;font-weight:700;order:-1}
+</style>
+</head>
+<body>
+<div data-s="select" class="on"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div><div class="header-actions"><button class="header-dashboard-btn">使い方</button><button class="header-dashboard-btn">復習ノート</button><button class="header-dashboard-btn">成長記録</button></div></header><main class="app-main"><div><div class="text-selector"><div class="selector-intro"><h2>テキストを選んでスタート</h2><p>文章を丁寧に読み、設問に答えながら精読力を鍛えましょう。</p></div><details class="format-settings" open=""><summary>出題形式: すべて</summary><p>出題してほしい形式を選びます。文章に合わない形式は出ないことがあります。</p><div class="format-options"><label><input type="checkbox" checked="">選択</label><label><input type="checkbox" checked="">空欄補充</label><label><input type="checkbox" checked="">複数選択</label><label><input type="checkbox" checked="">内容一致（○×）</label><label><input type="checkbox" checked="">並べ替え</label><label><input type="checkbox" checked="">抜き出し</label><label><input type="checkbox" checked="">記述</label></div></details><label class="focus-weak"><input type="checkbox" checked=""><span>苦手なスキルを多めに出題する （論理構造把握 33%、記述・要約力 50%）</span></label><div class="mode-tabs"><button class="mode-tab active">サンプルテキスト</button><button class="mode-tab ">テキストを入力する</button><button class="mode-tab ">AIで生成する</button><button class="mode-tab ">青空文庫から探す</button></div><div class="sample-list"><label class="sample-card selected"><input type="radio" name="sample" value="ai-society" checked=""><div class="sample-info"><span class="sample-title">AIと人間の共存</span><span class="sample-meta">6文 · 279文字 · 中級 · テクノロジー</span><p class="sample-preview">人工知能（AI）は急速に発展し、私たちの生活に深く浸透しつつある。しかし、AIが人間のすべての仕事を奪うという見方は、必ずしも正確…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="reading-value"><div class="sample-info"><span class="sample-title">読書の意義</span><span class="sample-meta">6文 · 204文字 · 中級 · 学習・教育</span><p class="sample-preview">読書は、単に情報を得る手段ではない。本を読むとき、私たちは著者の思考プロセスをなぞることで、自分では体験できない物事の見方を手に入…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="not-knowing"><div class="sample-info"><span class="sample-title">「わからない」の価値</span><span class="sample-meta">6文 · 252文字 · 中級 · 学習・思考</span><p class="sample-preview">学習において、「わからない」という状態は失敗ではなく、成長の出発点である。わからないことに気づいた瞬間、脳はその問いを解決しようと…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="concentration"><div class="sample-info"><span class="sample-title">集中力と環境</span><span class="sample-meta">6文 · 262文字 · 初級〜中級 · 習慣・自己管理</span><p class="sample-preview">勉強の効率は、意志の力よりも環境によって大きく左右される。どれだけ「今日は集中しよう」と決意しても、机の上が散らかっていたり、スマ…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="animal-cooperation"><div class="sample-info"><span class="sample-title">動物たちの助け合い</span><span class="sample-meta">6文 · 235文字 · 初級 · 生物・自然</span><p class="sample-preview">自然界には、動物同士が助け合う姿がたくさん見られる。例えば、アリは巣の仲間のために食べ物を運び、みんなで分け合って生きている。ミー…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="procrastination"><div class="sample-info"><span class="sample-title">先延ばしの心理学</span><span class="sample-meta">7文 · 264文字 · 初級〜中級 · 心理学・習慣</span><p class="sample-preview">やらなければならないとわかっているのに、ついつい後回しにしてしまう。これを「先延ばし」と呼ぶ。多くの人は先延ばしを単なる怠けだと考…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="memory-mechanism"><div class="sample-info"><span class="sample-title">記憶はなぜ薄れるのか</span><span class="sample-meta">6文 · 290文字 · 中級 · 心理学・脳科学</span><p class="sample-preview">私たちは何かを覚えたはずなのに、時間が経つとその内容をきれいさっぱり忘れてしまうことがある。これは意志の弱さの問題ではなく、脳の仕…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="progress-of-civilization"><div class="sample-info"><span class="sample-title">文明の進歩とは何か</span><span class="sample-meta">6文 · 343文字 · 中級〜上級 · 歴史・文明論</span><p class="sample-preview">「文明は進歩する」という考え方は近代以降広く共有されてきたが、その内実を問い直してみると必ずしも自明ではない。技術や物質的な豊かさ…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="critical-thinking"><div class="sample-info"><span class="sample-title">批判的思考の本質</span><span class="sample-meta">7文 · 330文字 · 上級 · 哲学・思考</span><p class="sample-preview">批判的思考とは、単に他者の意見を疑うことではない。むしろその核心は、自らの認識の枠組み自体を絶えず検証し続ける態度にある。人間は往…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="market-paradox"><div class="sample-info"><span class="sample-title">市場経済の逆説</span><span class="sample-meta">6文 · 337文字 · 上級 · 経済・社会</span><p class="sample-preview">市場経済は、個々人が自らの利益を自由に追求することが、結果として社会全体の資源配分を効率化するという逆説的な仕組みの上に成り立って…</p></div></label></div><button class="btn-primary start-btn">精読スタート →</button><div class="how-to"><h3>使い方</h3><ol><li>テキストを選んでスタート</li><li>本文を読みます（全文表示と、一文ずつ読む表示を選べます）</li><li>文章の内容に沿った<strong>いくつかの設問</strong>に回答します（選択・空欄補充・並べ替え・抜き出し・記述など）</li><li>AIがその場で採点し、フィードバックをくれます</li><li>全文読み終えたら<strong>弱点分析レポート</strong>が表示されます</li></ol></div></div></div></main></div></div>
+<div data-s="growth"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div></header><main class="app-main"><div hidden=""><div class="text-selector"><div class="selector-intro"><h2>テキストを選んでスタート</h2><p>文章を丁寧に読み、設問に答えながら精読力を鍛えましょう。</p></div><details class="format-settings" open=""><summary>出題形式: すべて</summary><p>出題してほしい形式を選びます。文章に合わない形式は出ないことがあります。</p><div class="format-options"><label><input type="checkbox" checked="">選択</label><label><input type="checkbox" checked="">空欄補充</label><label><input type="checkbox" checked="">複数選択</label><label><input type="checkbox" checked="">内容一致（○×）</label><label><input type="checkbox" checked="">並べ替え</label><label><input type="checkbox" checked="">抜き出し</label><label><input type="checkbox" checked="">記述</label></div></details><label class="focus-weak"><input type="checkbox" checked=""><span>苦手なスキルを多めに出題する （論理構造把握 33%、記述・要約力 50%）</span></label><div class="mode-tabs"><button class="mode-tab active">サンプルテキスト</button><button class="mode-tab ">テキストを入力する</button><button class="mode-tab ">AIで生成する</button><button class="mode-tab ">青空文庫から探す</button></div><div class="sample-list"><label class="sample-card selected"><input type="radio" name="sample" value="ai-society" checked=""><div class="sample-info"><span class="sample-title">AIと人間の共存</span><span class="sample-meta">6文 · 279文字 · 中級 · テクノロジー</span><p class="sample-preview">人工知能（AI）は急速に発展し、私たちの生活に深く浸透しつつある。しかし、AIが人間のすべての仕事を奪うという見方は、必ずしも正確…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="reading-value"><div class="sample-info"><span class="sample-title">読書の意義</span><span class="sample-meta">6文 · 204文字 · 中級 · 学習・教育</span><p class="sample-preview">読書は、単に情報を得る手段ではない。本を読むとき、私たちは著者の思考プロセスをなぞることで、自分では体験できない物事の見方を手に入…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="not-knowing"><div class="sample-info"><span class="sample-title">「わからない」の価値</span><span class="sample-meta">6文 · 252文字 · 中級 · 学習・思考</span><p class="sample-preview">学習において、「わからない」という状態は失敗ではなく、成長の出発点である。わからないことに気づいた瞬間、脳はその問いを解決しようと…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="concentration"><div class="sample-info"><span class="sample-title">集中力と環境</span><span class="sample-meta">6文 · 262文字 · 初級〜中級 · 習慣・自己管理</span><p class="sample-preview">勉強の効率は、意志の力よりも環境によって大きく左右される。どれだけ「今日は集中しよう」と決意しても、机の上が散らかっていたり、スマ…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="animal-cooperation"><div class="sample-info"><span class="sample-title">動物たちの助け合い</span><span class="sample-meta">6文 · 235文字 · 初級 · 生物・自然</span><p class="sample-preview">自然界には、動物同士が助け合う姿がたくさん見られる。例えば、アリは巣の仲間のために食べ物を運び、みんなで分け合って生きている。ミー…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="procrastination"><div class="sample-info"><span class="sample-title">先延ばしの心理学</span><span class="sample-meta">7文 · 264文字 · 初級〜中級 · 心理学・習慣</span><p class="sample-preview">やらなければならないとわかっているのに、ついつい後回しにしてしまう。これを「先延ばし」と呼ぶ。多くの人は先延ばしを単なる怠けだと考…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="memory-mechanism"><div class="sample-info"><span class="sample-title">記憶はなぜ薄れるのか</span><span class="sample-meta">6文 · 290文字 · 中級 · 心理学・脳科学</span><p class="sample-preview">私たちは何かを覚えたはずなのに、時間が経つとその内容をきれいさっぱり忘れてしまうことがある。これは意志の弱さの問題ではなく、脳の仕…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="progress-of-civilization"><div class="sample-info"><span class="sample-title">文明の進歩とは何か</span><span class="sample-meta">6文 · 343文字 · 中級〜上級 · 歴史・文明論</span><p class="sample-preview">「文明は進歩する」という考え方は近代以降広く共有されてきたが、その内実を問い直してみると必ずしも自明ではない。技術や物質的な豊かさ…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="critical-thinking"><div class="sample-info"><span class="sample-title">批判的思考の本質</span><span class="sample-meta">7文 · 330文字 · 上級 · 哲学・思考</span><p class="sample-preview">批判的思考とは、単に他者の意見を疑うことではない。むしろその核心は、自らの認識の枠組み自体を絶えず検証し続ける態度にある。人間は往…</p></div></label><label class="sample-card "><input type="radio" name="sample" value="market-paradox"><div class="sample-info"><span class="sample-title">市場経済の逆説</span><span class="sample-meta">6文 · 337文字 · 上級 · 経済・社会</span><p class="sample-preview">市場経済は、個々人が自らの利益を自由に追求することが、結果として社会全体の資源配分を効率化するという逆説的な仕組みの上に成り立って…</p></div></label></div><button class="btn-primary start-btn">精読スタート →</button><div class="how-to"><h3>使い方</h3><ol><li>テキストを選んでスタート</li><li>本文を読みます（全文表示と、一文ずつ読む表示を選べます）</li><li>文章の内容に沿った<strong>いくつかの設問</strong>に回答します（選択・空欄補充・並べ替え・抜き出し・記述など）</li><li>AIがその場で採点し、フィードバックをくれます</li><li>全文読み終えたら<strong>弱点分析レポート</strong>が表示されます</li></ol></div></div></div><div class="growth-dashboard"><div class="dashboard-header"><h2>成長記録</h2><button class="btn-secondary">戻る</button></div><div class="dashboard-chart-wrap"><svg viewBox="0 0 280 280" width="100%" height="280" class="radar-chart"><polygon points="140,114.8 161.82384017536785,127.4 161.82384017536785,152.6 140,165.2 118.17615982463215,152.60000000000002 118.17615982463215,127.39999999999999" class="radar-grid"></polygon><polygon points="140,89.6 183.6476803507357,114.8 183.6476803507357,165.2 140,190.4 96.3523196492643,165.20000000000002 96.3523196492643,114.8" class="radar-grid"></polygon><polygon points="140,64.4 205.47152052610355,102.2 205.47152052610357,177.79999999999998 140,215.6 74.52847947389645,177.8 74.52847947389645,102.19999999999999" class="radar-grid"></polygon><polygon points="140,39.2 227.2953607014714,89.6 227.29536070147142,190.39999999999998 140,240.8 52.704639298528605,190.40000000000003 52.70463929852859,89.6" class="radar-grid"></polygon><line x1="140" y1="140" x2="140" y2="39.2" class="radar-axis"></line><line x1="140" y1="140" x2="227.2953607014714" y2="89.6" class="radar-axis"></line><line x1="140" y1="140" x2="227.29536070147142" y2="190.39999999999998" class="radar-axis"></line><line x1="140" y1="140" x2="140" y2="240.8" class="radar-axis"></line><line x1="140" y1="140" x2="52.704639298528605" y2="190.40000000000003" class="radar-axis"></line><line x1="140" y1="140" x2="52.70463929852859" y2="89.6" class="radar-axis"></line><g><polygon points="140,77 194.55960043841964,108.5 194.55960043841964,171.5 140,165.2 74.52847947389645,177.8 96.3523196492643,114.8" class="radar-shape" style="fill: rgb(140, 123, 110); stroke: rgb(140, 123, 110);"></polygon><circle cx="140" cy="77" r="3" style="fill: rgb(140, 123, 110);"></circle><circle cx="194.55960043841964" cy="108.5" r="3" style="fill: rgb(140, 123, 110);"></circle><circle cx="194.55960043841964" cy="171.5" r="3" style="fill: rgb(140, 123, 110);"></circle><circle cx="140" cy="165.2" r="3" style="fill: rgb(140, 123, 110);"></circle><circle cx="74.52847947389645" cy="177.8" r="3" style="fill: rgb(140, 123, 110);"></circle><circle cx="96.3523196492643" cy="114.8" r="3" style="fill: rgb(140, 123, 110);"></circle></g><g><polygon points="140,64.4 205.47152052610355,102.2 205.47152052610357,177.79999999999998 140,190.4 96.3523196492643,165.20000000000002 96.3523196492643,114.8" class="radar-shape" style="fill: rgb(192, 57, 43); stroke: rgb(192, 57, 43);"></polygon><circle cx="140" cy="64.4" r="3" style="fill: rgb(192, 57, 43);"></circle><circle cx="205.47152052610355" cy="102.2" r="3" style="fill: rgb(192, 57, 43);"></circle><circle cx="205.47152052610357" cy="177.79999999999998" r="3" style="fill: rgb(192, 57, 43);"></circle><circle cx="140" cy="190.4" r="3" style="fill: rgb(192, 57, 43);"></circle><circle cx="96.3523196492643" cy="165.20000000000002" r="3" style="fill: rgb(192, 57, 43);"></circle><circle cx="96.3523196492643" cy="114.8" r="3" style="fill: rgb(192, 57, 43);"></circle></g><text x="140" y="17.200000000000003" text-anchor="middle" dominant-baseline="middle" class="radar-label">主旨・要点把握</text><text x="246.34791958472906" y="78.6" text-anchor="middle" dominant-baseline="middle" class="radar-label">語句・語彙理解</text><text x="246.34791958472908" y="201.39999999999998" text-anchor="middle" dominant-baseline="middle" class="radar-label">指示語・接続語</text><text x="140" y="262.8" text-anchor="middle" dominant-baseline="middle" class="radar-label">論理構造把握</text><text x="33.65208041527096" y="201.40000000000003" text-anchor="middle" dominant-baseline="middle" class="radar-label">心情・意図読解</text><text x="33.652080415270945" y="78.6" text-anchor="middle" dominant-baseline="middle" class="radar-label">記述・要約力</text></svg><div class="dashboard-legend"><span class="legend-item"><span class="legend-swatch" style="background: rgb(140, 123, 110);"></span>これまでの平均</span><span class="legend-item"><span class="legend-swatch" style="background: rgb(192, 57, 43);"></span>直近の学習</span></div></div><div class="dashboard-category-list"><div class="category-row"><span class="category-name">主旨・要点把握</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 67%;"></div></div><span class="category-rate">67%</span></div><div class="category-row"><span class="category-name">語句・語彙理解</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 67%;"></div></div><span class="category-rate">67%</span></div><div class="category-row"><span class="category-name">指示語・接続語</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 67%;"></div></div><span class="category-rate">67%</span></div><div class="category-row"><span class="category-name">論理構造把握</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 33%;"></div></div><span class="category-rate">33%</span></div><div class="category-row"><span class="category-name">心情・意図読解</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 67%;"></div></div><span class="category-rate">67%</span></div><div class="category-row"><span class="category-name">記述・要約力</span><div class="category-bar-track"><div class="category-bar-fill" style="width: 50%;"></div></div><span class="category-rate">50%</span></div></div><h3 class="dashboard-history-title">学習履歴</h3><ul class="dashboard-history-list"><li class="history-item"><span class="history-date">2026/12/26</span><span class="history-title">動物たちの助け合い</span><span class="history-score">15/24問正解</span></li><li class="history-item"><span class="history-date">2026/12/23</span><span class="history-title">集中力と環境</span><span class="history-score">14/24問正解</span></li><li class="history-item"><span class="history-date">2026/12/20</span><span class="history-title">読書の意義</span><span class="history-score">13/24問正解</span></li></ul></div></main></div></div>
+<div data-s="preview"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div><div class="header-actions"><button class="header-dashboard-btn">使い方</button><button class="header-dashboard-btn">復習ノート</button><button class="header-dashboard-btn">成長記録</button></div></header><main class="app-main"><div><div class="sentence-reader"><div class="preview-screen"><div class="preview-header"><div class="preview-header-top"><h2>AIと人間の共存</h2><div class="reader-toolbar"><div class="writing-mode-toggle" role="group" aria-label="文字の大きさ"><button type="button" class="writing-mode-btn ">小</button><button type="button" class="writing-mode-btn active">中</button><button type="button" class="writing-mode-btn ">大</button></div><div class="writing-mode-toggle" role="group" aria-label="文字組みの向き"><button type="button" class="writing-mode-btn active">横書き</button><button type="button" class="writing-mode-btn ">縦書き</button></div></div></div><p class="preview-meta">6文 · 279文字 · 約1分で読めます · 練習用オリジナル文章</p><div class="writing-mode-toggle reading-style-toggle" role="group" aria-label="読み方"><button type="button" class="writing-mode-btn active">全文を読む</button><button type="button" class="writing-mode-btn ">一文ずつ読む</button></div><div class="read-aloud-controls"><button type="button" class="btn-secondary read-aloud-btn">音読開始</button><select class="read-aloud-rate"><option value="0.75">遅い</option><option value="1">標準</option><option value="1.25">速い</option><option value="1.5">はやい</option></select></div></div><div class="preview-body "><p class="preview-text text-size-md"><span class="speech-sentence "><span>人工知能（AI）は急速に発展し、私たちの生活に深く</span><ruby>浸透<rt>しんとう</rt></ruby><span>しつつある。</span></span><span class="speech-sentence "><span class="text-blank ">[ A ]</span><span>、AIが人間のすべての仕事を奪うという見方は、必ずしも正確ではない。</span></span><span class="speech-sentence "><span>なぜなら、歴史を振り返ると、新技術の登場は仕事を消滅させる一方で、新たな仕事を生み出してきたからだ。</span></span><span class="speech-sentence "><span>例えば、自動車の普及により馬車の御者という職業は消えたが、整備士・ドライバー・交通設計士などの職種が新たに生まれた。</span></span><span class="speech-sentence "><span>つまり、問題はAIに仕事を奪われるかどうかではなく、AIと協力して何ができるかを考えることにある。</span></span><span class="speech-sentence "><span>したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。</span></span></p><div class="text-annotations"><p class="text-annotations-title">語句の説明</p><dl class="text-annotations-list"><div class="text-annotation-item"><dt>倫理的</dt><dd>善悪に関すること</dd></div></dl></div></div><div class="preview-footer"><p class="preview-hint">全文を読んだら下のボタンを押してください</p><button class="btn-primary preview-ready-btn">読んだ！　問題を始める →</button><button class="btn-secondary">← テキスト選択に戻る</button></div></div></div></div></main></div></div>
+<div data-s="question"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div><div class="header-actions"><button class="header-dashboard-btn">使い方</button><button class="header-dashboard-btn">復習ノート</button><button class="header-dashboard-btn">成長記録</button></div></header><main class="app-main"><div><div class="sentence-reader"><div class="reader-layout "><div class="text-panel text-panel-horizontal"><div class="text-panel-header"><h3>本文</h3><div class="reader-toolbar"><div class="writing-mode-toggle" role="group" aria-label="文字の大きさ"><button type="button" class="writing-mode-btn ">小</button><button type="button" class="writing-mode-btn active">中</button><button type="button" class="writing-mode-btn ">大</button></div><div class="writing-mode-toggle" role="group" aria-label="文字組みの向き"><button type="button" class="writing-mode-btn active">横書き</button><button type="button" class="writing-mode-btn ">縦書き</button></div></div></div><div class="full-text marked-text text-size-md"><span><span>人工知能（AI）は急速に発展し、私たちの生活に</span><span class="text-marker "><span class="marker-underline"><span>深く</span><ruby>浸透<rt>しんとう</rt></ruby></span><sup class="marker-number">①</sup></span><span>しつつある。</span></span><span><span class="text-blank ">[ A ]</span><span>、AIが人間のすべての仕事を奪うという見方は、必ずしも正確ではない。</span></span><span><span>なぜなら、歴史を振り返ると、新技術の登場は仕事を消滅させる一方で、新たな仕事を生み出してきたからだ。</span></span><span><span>例えば、自動車の普及により馬車の御者という職業は消えたが、整備士・ドライバー・交通設計士などの職種が新たに生まれた。</span></span><span><span>つまり、問題はAIに仕事を奪われるかどうかではなく、AIと協力して何ができるかを考えることにある。</span></span><span><span>したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。</span></span><div class="text-annotations"><p class="text-annotations-title">語句の説明</p><dl class="text-annotations-list"><div class="text-annotation-item"><dt>倫理的</dt><dd>善悪に関すること</dd></div></dl></div></div></div><div class="question-panel-wrapper"><div class="question-panel"><h3>問題</h3><p class="hint-note">ヒント使用回数は結果画面に表示されます</p><div class="question-block "><div class="question-header"><span class="q-number">Q1</span><span class="q-text">下線部①「深く浸透」の意味として最も適切なものはどれですか？</span><span class="q-format">選択</span></div><button type="button" class="hint-toggle-btn">ヒントを見る</button><div class="radio-group"><label class="radio-card "><input type="radio" name="question-q1" value="広く行き渡る"><span class="radio-label">広く行き渡る</span></label><label class="radio-card selected"><input type="radio" name="question-q1" value="消える" checked=""><span class="radio-label">消える</span></label><label class="radio-card "><input type="radio" name="question-q1" value="止まる"><span class="radio-label">止まる</span></label></div></div><div class="question-block "><div class="question-header"><span class="q-number">Q2</span><span class="q-text">[ A ]に入る接続詞はどれですか？</span><span class="q-format">空欄補充</span></div><div class="radio-group"><label class="radio-card "><input type="radio" name="question-q2" value="つまり"><span class="radio-label">つまり</span></label><label class="radio-card selected"><input type="radio" name="question-q2" value="しかし" checked=""><span class="radio-label">しかし</span></label><label class="radio-card "><input type="radio" name="question-q2" value="例えば"><span class="radio-label">例えば</span></label></div></div><div class="question-block "><div class="question-header"><span class="q-number">Q3</span><span class="q-text">筆者が磨くべきとする力を2つ選びなさい。</span><span class="q-format">複数選択</span></div><div class="radio-group"><p class="answer-guide">2 / 2つ選択</p><label class="radio-card selected"><input type="checkbox" checked=""><span class="radio-label">創造力</span></label><label class="radio-card "><input type="checkbox" disabled=""><span class="radio-label">暗記力</span></label><label class="radio-card selected"><input type="checkbox" checked=""><span class="radio-label">共感力</span></label><label class="radio-card "><input type="checkbox" disabled=""><span class="radio-label">計算力</span></label></div></div><div class="question-block "><div class="question-header"><span class="q-number">Q4</span><span class="q-text">本文と合うものに○、合わないものに×を付けなさい。</span><span class="q-format">内容一致（○×）</span></div><ul class="truefalse-list"><li class="truefalse-item"><span>新しい技術は、仕事を生み出してもきた。</span><span class="truefalse-buttons" role="group" aria-label="新しい技術は、仕事を生み出してもきた。"><button type="button" class="truefalse-btn selected" aria-label="合う" aria-pressed="true">○</button><button type="button" class="truefalse-btn " aria-label="合わない" aria-pressed="false">×</button></span></li><li class="truefalse-item"><span>AIは、人間のすべての仕事を奪う。</span><span class="truefalse-buttons" role="group" aria-label="AIは、人間のすべての仕事を奪う。"><button type="button" class="truefalse-btn " aria-label="合う" aria-pressed="false">○</button><button type="button" class="truefalse-btn selected" aria-label="合わない" aria-pressed="true">×</button></span></li></ul></div><div class="question-block "><div class="question-header"><span class="q-number">Q5</span><span class="q-text">筆者の論の進め方に合うように並べ替えなさい。</span><span class="q-format">並べ替え</span></div><div class="radio-group"><p class="answer-guide">正しい順に押してください。もう一度押すと取り消せます。</p><button type="button" class="radio-card order-item selected" aria-pressed="true"><span class="order-number">3</span><span class="radio-label">技術は仕事を消し、同時に生み出してきた</span></button><button type="button" class="radio-card order-item selected" aria-pressed="true"><span class="order-number">1</span><span class="radio-label">AIが苦手な力を磨くべきだ</span></button><button type="button" class="radio-card order-item selected" aria-pressed="true"><span class="order-number">2</span><span class="radio-label">AIが生活に浸透している</span></button></div></div><div class="question-block "><div class="question-header"><span class="q-number">Q6</span><span class="q-text">自動車の普及によって消えた職業を抜き出しなさい。（本文から5字で抜き出す）</span><span class="q-format">抜き出し</span></div><div class="char-limit-field"><textarea class="text-input textarea-input" rows="3" placeholder="答えを入力してください">馬車の御者</textarea><p class="char-counter ok">5字 / 5字</p></div></div><div class="question-block "><div class="question-header"><span class="q-number">Q7</span><span class="q-text">筆者の主張を40字以内でまとめなさい。</span><span class="q-format">記述</span></div><div class="char-limit-field"><textarea class="text-input textarea-input" rows="3" placeholder="答えを入力してください">AIには苦手な創造力や共感力、倫理的判断力を意識的に磨くべきだ。</textarea><p class="char-counter ok">32字 / 40字以内</p></div></div><button class="btn-primary submit-btn">回答する →</button></div></div></div><button class="btn-secondary back-btn">← テキスト選択に戻る</button></div></div></main></div></div>
+<div data-s="feedback"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div><div class="header-actions"><button class="header-dashboard-btn">使い方</button><button class="header-dashboard-btn">復習ノート</button><button class="header-dashboard-btn">成長記録</button></div></header><main class="app-main"><div><div class="sentence-reader"><div class="reader-layout "><div class="text-panel text-panel-horizontal"><div class="text-panel-header"><h3>本文</h3><div class="reader-toolbar"><div class="writing-mode-toggle" role="group" aria-label="文字の大きさ"><button type="button" class="writing-mode-btn ">小</button><button type="button" class="writing-mode-btn active">中</button><button type="button" class="writing-mode-btn ">大</button></div><div class="writing-mode-toggle" role="group" aria-label="文字組みの向き"><button type="button" class="writing-mode-btn active">横書き</button><button type="button" class="writing-mode-btn ">縦書き</button></div></div></div><div class="full-text marked-text text-size-md"><span><span>人工知能（AI）は急速に発展し、私たちの生活に</span><span class="text-marker "><span class="marker-underline"><span>深く</span><ruby>浸透<rt>しんとう</rt></ruby></span><sup class="marker-number">①</sup></span><span>しつつある。</span></span><span class="evidence-sentence"><span class="text-blank ">[ A：しかし ]</span><span>、AIが人間のすべての仕事を奪うという見方は、必ずしも正確ではない。</span></span><span><span>なぜなら、歴史を振り返ると、新技術の登場は仕事を消滅させる一方で、新たな仕事を生み出してきたからだ。</span></span><span><span>例えば、自動車の普及により馬車の御者という職業は消えたが、整備士・ドライバー・交通設計士などの職種が新たに生まれた。</span></span><span><span>つまり、問題はAIに仕事を奪われるかどうかではなく、AIと協力して何ができるかを考えることにある。</span></span><span><span>したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。</span></span><div class="text-annotations"><p class="text-annotations-title">語句の説明</p><dl class="text-annotations-list"><div class="text-annotation-item"><dt>倫理的</dt><dd>善悪に関すること</dd></div></dl></div></div></div><div class="question-panel-wrapper"><div class="feedback-panel"><h3>採点結果</h3><div class="feedback-item"><div class="feedback-badge incorrect">×</div><div class="feedback-content"><p class="feedback-question-text">Q1. 下線部①「深く浸透」の意味として最も適切なものはどれですか？</p><div class="feedback-row"><span class="feedback-answer">回答: 消える</span></div><p class="feedback-model-answer">模範解答: 広く行き渡る</p><p class="feedback-comment">水がしみ込むように、すみずみまで広がることを表します。「消える」では逆の意味になります。</p><div class="feedback-evidence"><p>根拠: 「人工知能（AI）は急速に発展し、私たちの生活に深く浸透しつつある。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="feedback-item"><div class="feedback-badge correct">○</div><div class="feedback-content"><p class="feedback-question-text">Q2. [ A ]に入る接続詞はどれですか？</p><div class="feedback-row"><span class="feedback-answer">回答: しかし</span></div><p class="feedback-model-answer">模範解答: しかし</p><p class="feedback-comment">前の文はAIの広がり、後の文は見方への反論です。流れが逆になるので「しかし」が入ります。</p><div class="feedback-evidence"><p>根拠: 「しかし、AIが人間のすべての仕事を奪うという見方は、必ずしも正確ではない。」</p><button type="button" class="hint-toggle-btn" aria-pressed="true">強調を消す</button></div></div></div><div class="feedback-item"><div class="feedback-badge correct">○</div><div class="feedback-content"><p class="feedback-question-text">Q3. 筆者が磨くべきとする力を2つ選びなさい。</p><div class="feedback-row"><span class="feedback-answer">回答:
+・創造力
+・共感力</span></div><p class="feedback-model-answer">模範解答:
+・創造力
+・共感力</p><p class="feedback-comment">最後の一文に、AIが苦手な力として挙げられています。</p><div class="feedback-evidence"><p>根拠: 「したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="feedback-item"><div class="feedback-badge correct">○</div><div class="feedback-content"><p class="feedback-question-text">Q4. 本文と合うものに○、合わないものに×を付けなさい。</p><div class="feedback-row"><span class="feedback-answer">回答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</span></div><p class="feedback-model-answer">模範解答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</p><p class="feedback-comment">歴史の例から、仕事は消えるだけでなく生まれてもきたと分かります。</p><div class="feedback-evidence"><p>根拠: 「例えば、自動車の普及により馬車の御者という職業は消えたが、整備士・ドライバー・交通設計士などの職種が新たに生まれた。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="feedback-item"><div class="feedback-badge incorrect">×</div><div class="feedback-content"><p class="feedback-question-text">Q5. 筆者の論の進め方に合うように並べ替えなさい。</p><div class="feedback-row"><span class="feedback-answer">回答:
+1. AIが苦手な力を磨くべきだ
+2. AIが生活に浸透している
+3. 技術は仕事を消し、同時に生み出してきた</span></div><p class="feedback-model-answer">模範解答:
+1. AIが生活に浸透している
+2. 技術は仕事を消し、同時に生み出してきた
+3. AIが苦手な力を磨くべきだ</p><p class="feedback-comment">現状、歴史、結論の順です。「なぜなら」と「したがって」に注目しましょう。</p><div class="feedback-evidence"><p>根拠: 「したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="feedback-item"><div class="feedback-badge correct">○</div><div class="feedback-content"><p class="feedback-question-text">Q6. 自動車の普及によって消えた職業を抜き出しなさい。（本文から5字で抜き出す）</p><div class="feedback-row"><span class="feedback-answer">回答: 馬車の御者</span></div><p class="feedback-model-answer">模範解答: 馬車の御者</p><p class="feedback-comment">「自動車の普及により」のすぐ後にあります。</p><div class="feedback-evidence"><p>根拠: 「例えば、自動車の普及により馬車の御者という職業は消えたが、整備士・ドライバー・交通設計士などの職種が新たに生まれた。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="feedback-item"><div class="feedback-badge correct">○</div><div class="feedback-content"><p class="feedback-question-text">Q7. 筆者の主張を40字以内でまとめなさい。</p><div class="feedback-row"><span class="feedback-answer">回答: AIには苦手な創造力や共感力、倫理的判断力を意識的に磨くべきだ。</span></div><p class="feedback-model-answer">模範解答: 私たちは、AIが苦手な創造力や共感力、倫理的判断力を磨くべきだ。</p><p class="feedback-comment">結論の「したがって」以降を中心にまとめられています。</p><div class="feedback-evidence"><p>根拠: 「したがって、私たちに求められるのは、AIには苦手な創造力・共感力・倫理的判断力を意識的に磨くことである。」</p><button type="button" class="hint-toggle-btn" aria-pressed="false">本文で確認する</button></div></div></div><div class="overall-feedback"><p>接続詞の働きを正しくつかめています。次は、文どうしがどんな順で並んでいるかを意識して読みましょう。</p></div><button class="btn-primary">結果を見る →</button></div></div></div><button class="btn-secondary back-btn">← テキスト選択に戻る</button></div></div></main></div></div>
+<div data-s="result"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div><div class="header-actions"><button class="header-dashboard-btn">使い方</button><button class="header-dashboard-btn">復習ノート</button><button class="header-dashboard-btn">成長記録</button></div></header><main class="app-main"><div><div class="result-summary"><h2>精読完了！</h2><p class="text-title">「AIと人間の共存」</p><div class="score-card"><div class="score-counts"><div class="score-count correct"><span class="count-mark">○</span><span class="count-num">5</span><span class="count-label">正解</span></div><span class="score-sep">|</span><div class="score-count incorrect"><span class="count-mark">×</span><span class="count-num">2</span><span class="count-label">不正解</span></div></div><p class="score-points">71<span class="score-points-unit">点</span></p><p class="score-detail">全7問</p></div><h3>問題ごとの振り返り</h3><div class="sentence-review-list"><div class="sentence-review-card has-mistake"><div class="review-header"><span class="review-num">Q1</span><span class="review-status">要復習</span></div><p class="review-sentence">下線部①「深く浸透」の意味として最も適切なものはどれですか？</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: 消える</span><span class="feedback-model-answer">模範解答: 広く行き渡る</span></div><p class="feedback-comment">水がしみ込むように、すみずみまで広がることを表します。「消える」では逆の意味になります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q2</span><span class="review-status">正解</span></div><p class="review-sentence">[ A ]に入る接続詞はどれですか？</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: しかし</span><span class="feedback-model-answer">模範解答: しかし</span></div><p class="feedback-comment">前の文はAIの広がり、後の文は見方への反論です。流れが逆になるので「しかし」が入ります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q3</span><span class="review-status">正解</span></div><p class="review-sentence">筆者が磨くべきとする力を2つ選びなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+・創造力
+・共感力</span><span class="feedback-model-answer">模範解答:
+・創造力
+・共感力</span></div><p class="feedback-comment">最後の一文に、AIが苦手な力として挙げられています。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q4</span><span class="review-status">正解</span></div><p class="review-sentence">本文と合うものに○、合わないものに×を付けなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</span><span class="feedback-model-answer">模範解答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</span></div><p class="feedback-comment">歴史の例から、仕事は消えるだけでなく生まれてもきたと分かります。</p></div><div class="sentence-review-card has-mistake"><div class="review-header"><span class="review-num">Q5</span><span class="review-status">要復習</span></div><p class="review-sentence">筆者の論の進め方に合うように並べ替えなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+1. AIが苦手な力を磨くべきだ
+2. AIが生活に浸透している
+3. 技術は仕事を消し、同時に生み出してきた</span><span class="feedback-model-answer">模範解答:
+1. AIが生活に浸透している
+2. 技術は仕事を消し、同時に生み出してきた
+3. AIが苦手な力を磨くべきだ</span></div><p class="feedback-comment">現状、歴史、結論の順です。「なぜなら」と「したがって」に注目しましょう。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q6</span><span class="review-status">正解</span></div><p class="review-sentence">自動車の普及によって消えた職業を抜き出しなさい。（本文から5字で抜き出す）</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: 馬車の御者</span><span class="feedback-model-answer">模範解答: 馬車の御者</span></div><p class="feedback-comment">「自動車の普及により」のすぐ後にあります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q7</span><span class="review-status">正解</span></div><p class="review-sentence">筆者の主張を40字以内でまとめなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: AIには苦手な創造力や共感力、倫理的判断力を意識的に磨くべきだ。</span><span class="feedback-model-answer">模範解答: 私たちは、AIが苦手な創造力や共感力、倫理的判断力を磨くべきだ。</span></div><p class="feedback-comment">結論の「したがって」以降を中心にまとめられています。</p></div></div><div class="review-saved-note"><p>間違えた2問を復習ノートに保存しました。明日から復習できます。</p><button class="btn-secondary">復習ノートを見る</button></div><div class="ai-summary"><h3>講評</h3><div class="summary-pattern"><span class="pattern-label">あなたの読解スタイル</span><p>一文ごとの意味は正確に取れています。文と文のつながりまで追うと、さらに伸びます。</p></div><div class="summary-grid"><div class="summary-strong"><h4>よかった点</h4><ul><li>接続詞の前後を見比べて、逆接を選べています。</li><li>必要な語句を本文から正確に抜き出せています。</li></ul></div><div class="summary-weak"><h4>改善点</h4><ul><li>文章全体の並び順を追うところでつまずいています。</li></ul></div></div><div class="next-steps"><h4>次の練習で意識すること</h4><p>「なぜなら」「つまり」「したがって」に印を付けながら読み、理由と結論を分けてみましょう。</p></div></div><div class="result-actions"><button class="btn-primary">別のテキストに挑戦</button><button class="btn-secondary">同じテキストを再挑戦</button><button class="btn-secondary">成長記録を見る</button></div></div></div></main></div></div>
+<div data-s="review"><div class="app"><header class="app-header"><div class="header-inner"><h1>精読トレーナー</h1><p>文章を一文ずつ丁寧に読む力を鍛えよう</p></div></header><main class="app-main"><div hidden=""><div class="result-summary"><h2>精読完了！</h2><p class="text-title">「AIと人間の共存」</p><div class="score-card"><div class="score-counts"><div class="score-count correct"><span class="count-mark">○</span><span class="count-num">5</span><span class="count-label">正解</span></div><span class="score-sep">|</span><div class="score-count incorrect"><span class="count-mark">×</span><span class="count-num">2</span><span class="count-label">不正解</span></div></div><p class="score-points">71<span class="score-points-unit">点</span></p><p class="score-detail">全7問</p></div><h3>問題ごとの振り返り</h3><div class="sentence-review-list"><div class="sentence-review-card has-mistake"><div class="review-header"><span class="review-num">Q1</span><span class="review-status">要復習</span></div><p class="review-sentence">下線部①「深く浸透」の意味として最も適切なものはどれですか？</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: 消える</span><span class="feedback-model-answer">模範解答: 広く行き渡る</span></div><p class="feedback-comment">水がしみ込むように、すみずみまで広がることを表します。「消える」では逆の意味になります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q2</span><span class="review-status">正解</span></div><p class="review-sentence">[ A ]に入る接続詞はどれですか？</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: しかし</span><span class="feedback-model-answer">模範解答: しかし</span></div><p class="feedback-comment">前の文はAIの広がり、後の文は見方への反論です。流れが逆になるので「しかし」が入ります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q3</span><span class="review-status">正解</span></div><p class="review-sentence">筆者が磨くべきとする力を2つ選びなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+・創造力
+・共感力</span><span class="feedback-model-answer">模範解答:
+・創造力
+・共感力</span></div><p class="feedback-comment">最後の一文に、AIが苦手な力として挙げられています。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q4</span><span class="review-status">正解</span></div><p class="review-sentence">本文と合うものに○、合わないものに×を付けなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</span><span class="feedback-model-answer">模範解答:
+○ 新しい技術は、仕事を生み出してもきた。
+× AIは、人間のすべての仕事を奪う。</span></div><p class="feedback-comment">歴史の例から、仕事は消えるだけでなく生まれてもきたと分かります。</p></div><div class="sentence-review-card has-mistake"><div class="review-header"><span class="review-num">Q5</span><span class="review-status">要復習</span></div><p class="review-sentence">筆者の論の進め方に合うように並べ替えなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答:
+1. AIが苦手な力を磨くべきだ
+2. AIが生活に浸透している
+3. 技術は仕事を消し、同時に生み出してきた</span><span class="feedback-model-answer">模範解答:
+1. AIが生活に浸透している
+2. 技術は仕事を消し、同時に生み出してきた
+3. AIが苦手な力を磨くべきだ</span></div><p class="feedback-comment">現状、歴史、結論の順です。「なぜなら」と「したがって」に注目しましょう。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q6</span><span class="review-status">正解</span></div><p class="review-sentence">自動車の普及によって消えた職業を抜き出しなさい。（本文から5字で抜き出す）</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: 馬車の御者</span><span class="feedback-model-answer">模範解答: 馬車の御者</span></div><p class="feedback-comment">「自動車の普及により」のすぐ後にあります。</p></div><div class="sentence-review-card all-correct"><div class="review-header"><span class="review-num">Q7</span><span class="review-status">正解</span></div><p class="review-sentence">筆者の主張を40字以内でまとめなさい。</p><div class="review-details-text"><span class="feedback-answer">あなたの回答: AIには苦手な創造力や共感力、倫理的判断力を意識的に磨くべきだ。</span><span class="feedback-model-answer">模範解答: 私たちは、AIが苦手な創造力や共感力、倫理的判断力を磨くべきだ。</span></div><p class="feedback-comment">結論の「したがって」以降を中心にまとめられています。</p></div></div><div class="review-saved-note"><p>間違えた2問を復習ノートに保存しました。明日から復習できます。</p><button class="btn-secondary">復習ノートを見る</button></div><div class="ai-summary"><h3>講評</h3><div class="summary-pattern"><span class="pattern-label">あなたの読解スタイル</span><p>一文ごとの意味は正確に取れています。文と文のつながりまで追うと、さらに伸びます。</p></div><div class="summary-grid"><div class="summary-strong"><h4>よかった点</h4><ul><li>接続詞の前後を見比べて、逆接を選べています。</li><li>必要な語句を本文から正確に抜き出せています。</li></ul></div><div class="summary-weak"><h4>改善点</h4><ul><li>文章全体の並び順を追うところでつまずいています。</li></ul></div></div><div class="next-steps"><h4>次の練習で意識すること</h4><p>「なぜなら」「つまり」「したがって」に印を付けながら読み、理由と結論を分けてみましょう。</p></div></div><div class="result-actions"><button class="btn-primary">別のテキストに挑戦</button><button class="btn-secondary">同じテキストを再挑戦</button><button class="btn-secondary">成長記録を見る</button></div></div></div><div class="growth-dashboard review-notebook"><div class="dashboard-header"><h2>復習ノート</h2><button class="btn-secondary">戻る</button></div><p class="review-lead">今日復習する設問: <strong>1問</strong>（全2問）。 正解するたびに間隔が1日→3日→7日→14日と延び、最後まで正解するとノートから外れます。</p><ul class="review-list"><li class="review-item review-item-due"><div class="review-item-info"><p class="review-item-meta">今日の復習 · AIと人間の共存 · 語句・語彙理解 · 選択 · 0/4回クリア</p><p class="review-item-question">下線部①「深く浸透」の意味として最も適切なものはどれですか？</p></div><div class="review-item-actions"><button class="btn-primary">解き直す</button><button class="btn-secondary">削除</button></div></li><li class="review-item "><div class="review-item-info"><p class="review-item-meta">2027/1/1に復習 · AIと人間の共存 · 論理構造把握 · 並べ替え · 0/4回クリア</p><p class="review-item-question">筆者の論の進め方に合うように並べ替えなさい。</p></div><div class="review-item-actions"><button class="btn-secondary">解き直す</button><button class="btn-secondary">削除</button></div></li></ul></div></main></div></div>
+<nav id="sw" aria-label="モックの切り替え"><button data-go="select" aria-pressed="true">テキスト選択</button><button data-go="preview" aria-pressed="false">本文を読む</button><button data-go="question" aria-pressed="false">問題</button><button data-go="feedback" aria-pressed="false">採点</button><button data-go="result" aria-pressed="false">結果</button><button data-go="review" aria-pressed="false">復習ノート</button><button data-go="growth" aria-pressed="false">成長記録</button><button class="cmp">今のデザインと比べる</button></nav>
+<script>
+{const $=q=>[...document.querySelectorAll(q)],css=document.getElementById('restyle'),cmp=document.querySelector('.cmp');
+const go=k=>{$('[data-s]').forEach(e=>e.classList.toggle('on',e.dataset.s===k));$('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===k));scrollTo(0,0)};
+cmp.onclick=()=>{css.disabled=!css.disabled;cmp.textContent=css.disabled?'新しいデザインに戻す':'今のデザインと比べる'};
+const T={'精読スタート':'preview','読んだ':'question','回答する':'feedback','結果を見る':'result','復習ノート':'review','成長記録':'growth','別のテキスト':'select','戻る':'select'};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b?.dataset.go)return go(b.dataset.go);
+if(b&&b!==cmp){const k=Object.keys(T).find(t=>b.textContent.includes(t));if(k)go(T[k])}});
+document.addEventListener('change',e=>{const c=e.target.closest('.sample-card,.radio-card');if(!c)return;if(e.target.type==='radio')[...c.parentNode.children].forEach(x=>x.classList.toggle('selected',x===c));else c.classList.toggle('selected',e.target.checked)});}
+</script>
+</body>
+</html>
