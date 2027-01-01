@@ -68,6 +68,7 @@ App
 
 | ファイル | 役割 |
 |---|---|
+| `useAppHistory.js` | 画面の位置をブラウザの履歴に対応させる（[戻るボタン](04-architecture.md#ブラウザosの戻るボタン)） |
 | `useReadAloud.js` | 文の配列を順に読み上げ、再生状態と現在の文の番号を返す。再生ごとに番号を付け、停止前の古い通知を無視する |
 | `useSimulatedProgress.js` | 処理中であることを受け取り、95%に近づく疑似的な進捗率を返す |
 
@@ -84,6 +85,7 @@ App
 | `sessionDraft.js` | 途中の学習の保存・読み込み・削除 |
 | `todayPlan.js` | 「今日やること」の内容の決定 |
 | `backup.js` | 書き出す内容の作成、ファイルの検証、追加・置き換え |
+| `navigation.js` | 画面の位置の形と、戻る・進むで表示できるかの判定 |
 | `readingCues.js` | 一文ずつ読むときの着眼点 |
 | `api.js` | JSONをPOSTする共通処理 |
 | `prepareReadingApi.js` | `/api/prepare-reading` の呼び出し。失敗時は予備の設問を返し、例外は投げない |
@@ -102,6 +104,7 @@ App
 - **出題形式を増やすとき**：`questionFormats.js`（一覧・回答済み・判定・表示）、`lib/prepareQuestions.js`（AIへの指示・例・検証）、`QuestionPanel.jsx` と `AnswerInputs.jsx`（回答欄）を揃え、`test/questions.test.js` にテストを足す
 - **保存するデータの形を変えるとき**：`backup.js` の検証と、`test/storage.test.js` も変更する。以前に書き出したファイルも読めるようにする
 - **間違いの原因を変えるとき**：`mistakes.js` の一覧だけを変える。採点のプロンプトにも反映される。保存済みの記録で使われているキーは変えない
+- **画面やモーダルを増やすとき**：`navigation.js` の `nav` に項目を足し、`useAppHistory` の `push` で開いて `back` で閉じる。別の状態で開閉すると、戻るボタンで閉じられなくなる
 - **カテゴリを変えるとき**：`skillCategories.js` に加えて、`server.js` の設問作成プロンプトも変更する
 - **難易度を変えるとき**：`TextGenerator.jsx` と `AozoraSelector.jsx` の `DIFFICULTY_OPTIONS`、`AozoraSelector.jsx` の `QUESTION_COUNT_BY_DIFFICULTY`、`server.js` の `difficultyGuide` と `diffGuide` を揃える
 - **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプト、`lib/prepareQuestions.js`、`MarkedText.jsx` を揃える

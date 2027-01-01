@@ -34,6 +34,8 @@ export function isDue(note) {
   return new Date(note.nextReviewAt) <= new Date();
 }
 
+export const byReviewDate = (notes) => [...notes].sort((a, b) => new Date(a.nextReviewAt) - new Date(b.nextReviewAt));
+
 // 同じ文章の同じ設問か
 export function isSameNote(a, b) {
   return a.markedContent === b.markedContent && a.question.question === b.question.question;

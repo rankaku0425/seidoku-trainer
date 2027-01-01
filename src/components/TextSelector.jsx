@@ -13,7 +13,7 @@ import TodayPanel from './TodayPanel';
 // 最初に表示するサンプルの本数
 const INITIAL_SAMPLE_COUNT = 3;
 
-export default function TextSelector({ dataVersion, onStart, onResume, onOpenReview }) {
+export default function TextSelector({ dataVersion, onStart, onResume, onOpenReview, fullTextOpen, onOpenFullText, onCloseFullText }) {
   const [mode, setMode] = useState('sample');
   const [selectedId, setSelectedId] = useState(sampleTexts[0].id);
   const [showAllSamples, setShowAllSamples] = useState(false);
@@ -229,7 +229,14 @@ export default function TextSelector({ dataVersion, onStart, onResume, onOpenRev
 
       {mode === 'generate' && <TextGenerator onUseText={startIfOpen} />}
 
-      {mode === 'aozora' && <AozoraSelector onUseText={startIfOpen} />}
+      {mode === 'aozora' && (
+        <AozoraSelector
+          onUseText={startIfOpen}
+          fullTextOpen={fullTextOpen}
+          onOpenFullText={onOpenFullText}
+          onCloseFullText={onCloseFullText}
+        />
+      )}
 
       {mode !== 'generate' && mode !== 'aozora' && <button className="btn-primary start-btn" onClick={handleStart} disabled={!canStart}>
         {preparing === 'main' ? `問題を準備しています... ${prepProgress}%` : '精読スタート →'}

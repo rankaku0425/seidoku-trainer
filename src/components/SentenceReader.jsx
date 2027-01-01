@@ -9,13 +9,13 @@ import { postJson } from '../utils/api';
 import { saveDraft } from '../utils/sessionDraft';
 import { useReadAloud } from '../hooks/useReadAloud';
 
-export default function SentenceReader({ text, draft = null, visible = true, onComplete, onBack }) {
-  const [phase, setPhase] = useState(draft?.phase ?? 'preview'); // 'preview' | 'question' | 'submitting' | 'feedback'
+export default function SentenceReader({ text, draft = null, step, visible = true, onStartQuestions, onGraded, onComplete, onBack }) {
   const [markedContent] = useState(text.markedContent ?? text.content);
   const [questions] = useState(text.questions ?? []);
   const [annotations] = useState(text.annotations ?? []);
   const [answers, setAnswers] = useState(draft?.answers ?? {});
   const [feedback, setFeedback] = useState(draft?.feedback ?? null);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const [writingMode, setWritingMode] = useState('horizontal'); // 'horizontal' | 'vertical'
   const [fontSize, setFontSize] = useState('md'); // 'sm' | 'md' | 'lg'
@@ -24,8 +24,12 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
   const [activeRef, setActiveRef] = useState(null);
   const [evidence, setEvidence] = useState(null);
   const [readingStyle, setReadingStyle] = useState('all'); // 'all' | 'step'
+  const mountedRef = useRef(false);
   const sentenceRefs = useRef([]);
   const evidenceRef = useRef(null);
+
+  // 'preview' | 'question' | 'submitting' | 'feedback'。読む・答えるの切り替え（step）は履歴に従う
+  const phase = feedback ? 'feedback' : step === 'preview' ? 'preview' : submitting ? 'submitting' : 'question';
 
   // 音読モード：プレビュー画面のみで文単位に分割してTTS読み上げ・ハイライト同期を行う
   const previewSentences = useMemo(
@@ -42,7 +46,9 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
 
   // 閉じても続きから再開できるように、進むたびに保存する（学習を終えたらAppが消す）
   useEffect(() => {
-    saveDraft({ text, phase, answers, feedback, hintUsedIds: [...hintUsedIds], unsureIds: [...unsureIds] });
+    // 回答を始めた後に本文へ戻って離れた場合も、設問から再開する
+    const savedPhase = phase === 'preview' && Object.keys(answers).length > 0 ? 'question' : phase;
+    saveDraft({ text, phase: savedPhase, answers, feedback, hintUsedIds: [...hintUsedIds], unsureIds: [...unsureIds] });
   }, [text, phase, answers, feedback, hintUsedIds, unsureIds]);
 
   useEffect(() => {
@@ -73,6 +79,11 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
     node.addEventListener('wheel', handler, { passive: false });
   };
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
   const handleUseHint = (id) => {
     setHintUsedIds((prev) => {
       if (prev.has(id)) return prev;
@@ -91,7 +102,7 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
   };
 
   const handleSubmit = async () => {
-    setPhase('submitting');
+    setSubmitting(true);
     setError(null);
     try {
       const res = await postJson('/api/feedback', {
@@ -104,11 +115,13 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
       });
       if (!res.ok) throw new Error();
       const data = await res.json();
+      if (!mountedRef.current) return; // 採点中に選択画面へ戻った場合
       setFeedback(data);
-      setPhase('feedback');
+      onGraded();
     } catch {
       setError('フィードバックの取得に失敗しました。もう一度お試しください。');
-      setPhase('question');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -207,7 +220,7 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
             <p className="preview-hint">全文を読んだら下のボタンを押してください</p>
             <button
               className="btn-primary preview-ready-btn"
-              onClick={() => setPhase('question')}
+              onClick={onStartQuestions}
             >
               読んだ！　問題を始める →
             </button>

@@ -46,7 +46,7 @@ const QUESTION_COUNT_BY_DIFFICULTY = {
   '大学3〜4年生': 6,
 };
 
-export default function AozoraSelector({ onUseText }) {
+export default function AozoraSelector({ onUseText, fullTextOpen, onOpenFullText, onCloseFullText }) {
   const [keyword, setKeyword] = useState('');
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState([]);
@@ -64,7 +64,6 @@ export default function AozoraSelector({ onUseText }) {
   const [startText, setStartText] = useState('');
   const [startOffset, setStartOffset] = useState(null);
   const [startPreview, setStartPreview] = useState(null);
-  const [showFullTextModal, setShowFullTextModal] = useState(false);
 
   const [excerpting, setExcerpting] = useState(false);
   const [excerptError, setExcerptError] = useState(null);
@@ -357,7 +356,7 @@ export default function AozoraSelector({ onUseText }) {
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => setShowFullTextModal(true)}
+                  onClick={onOpenFullText}
                 >
                   本文を開いて選ぶ
                 </button>
@@ -373,14 +372,14 @@ export default function AozoraSelector({ onUseText }) {
         </div>
       )}
 
-      {showFullTextModal && selectedWork && (
+      {fullTextOpen && selectedWork && (
         <AozoraFullTextModal
           workId={selectedWork.workId}
-          onClose={() => setShowFullTextModal(false)}
+          onClose={onCloseFullText}
           onSelect={(offset, sentenceText) => {
             setStartOffset(offset);
             setStartPreview(sentenceText);
-            setShowFullTextModal(false);
+            onCloseFullText();
           }}
         />
       )}

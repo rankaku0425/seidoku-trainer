@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import QuestionPanel from './QuestionPanel';
 import FeedbackPanel from './FeedbackPanel';
 import MarkedText from './MarkedText';
 import { postJson } from '../utils/api';
-import { loadNotes, isDue, recordReview, removeNote, REVIEW_INTERVALS } from '../utils/reviewNotes';
+import { byReviewDate, loadNotes, isDue, recordReview, removeNote, REVIEW_INTERVALS } from '../utils/reviewNotes';
 import { formatAnswer, getFormatLabel, gradeAnswer, isAutoGraded } from '../utils/questionFormats';
 import { getMistakeCauses } from '../utils/mistakes';
 import TextSheet from './TextSheet';
@@ -16,22 +16,17 @@ const OUTCOME_MESSAGES = {
   reset: 'もう一度、明日から復習しましょう。',
 };
 
-const byReviewDate = (notes) => [...notes].sort((a, b) => new Date(a.nextReviewAt) - new Date(b.nextReviewAt));
-
-export default function ReviewNotebook({ startDue = false, onBack }) {
+export default function ReviewNotebook({ noteId, onOpenNote, onBack }) {
   const [notes, setNotes] = useState(loadNotes);
-  const [active, setActive] = useState(() => (startDue ? byReviewDate(notes).find(isDue) ?? null : null));
+  // 解き終えてノートから外れた後も表示を続けるため、開いたときの内容を使う
+  const active = useMemo(() => loadNotes().find((n) => n.id === noteId) ?? null, [noteId]);
+
+  useEffect(() => {
+    if (!noteId) setNotes(loadNotes()); // 一覧に戻ったら、解き直した結果を反映する
+  }, [noteId]);
 
   if (active) {
-    return (
-      <ReviewSession
-        note={active}
-        onClose={() => {
-          setNotes(loadNotes());
-          setActive(null);
-        }}
-      />
-    );
+    return <ReviewSession key={active.id} note={active} onClose={onBack} />;
   }
 
   const sorted = byReviewDate(notes);
@@ -75,7 +70,7 @@ export default function ReviewNotebook({ startDue = false, onBack }) {
                   <p className="review-item-question">{note.question.question}</p>
                 </div>
                 <div className="review-item-actions">
-                  <button className={isDue(note) ? 'btn-primary' : 'btn-secondary'} onClick={() => setActive(note)}>
+                  <button className={isDue(note) ? 'btn-primary' : 'btn-secondary'} onClick={() => onOpenNote(note)}>
                     解き直す
                   </button>
                   <button className="btn-secondary" onClick={() => handleRemove(note)}>削除</button>
