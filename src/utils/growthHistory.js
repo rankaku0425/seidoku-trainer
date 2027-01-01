@@ -1,4 +1,4 @@
-import { SKILL_CATEGORIES } from '../data/skillCategories';
+import { SKILL_CATEGORIES } from '../data/skillCategories.js';
 
 const STORAGE_KEY = 'seidoku-growth-history';
 const MAX_SESSIONS = 50;
@@ -22,13 +22,17 @@ export function saveSession(session) {
     date: new Date().toISOString(),
     ...session,
   });
-  const trimmed = history.slice(-MAX_SESSIONS);
+  replaceHistory(history);
+}
+
+// 古い順の記録をまとめて保存する。返り値: 保存できたか（localStorageが使えない環境や容量不足ではfalse）
+export function replaceHistory(history) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(history.slice(-MAX_SESSIONS)));
+    return true;
   } catch {
-    // localStorageが使えない環境（プライベートモード等）では無視する
+    return false;
   }
-  return trimmed;
 }
 
 // カテゴリー別の正答率を集計する（0〜1、データがなければnull）

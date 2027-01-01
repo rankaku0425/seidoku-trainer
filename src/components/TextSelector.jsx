@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QUESTION_FORMATS } from '../utils/questionFormats';
 import { loadFormats, saveFormats } from '../utils/questionSettings';
 import { getWeakSkills, isFocusEnabled, setFocusEnabled } from '../utils/weakSkills';
@@ -8,20 +8,39 @@ import { fetchPreparedReading } from '../utils/prepareReadingApi';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 import TextGenerator from './TextGenerator';
 import AozoraSelector from './AozoraSelector';
+import TodayPanel from './TodayPanel';
 
 // 最初に表示するサンプルの本数
 const INITIAL_SAMPLE_COUNT = 3;
 
-export default function TextSelector({ onStart }) {
+export default function TextSelector({ dataVersion, onStart, onResume, onOpenReview }) {
   const [mode, setMode] = useState('sample');
   const [selectedId, setSelectedId] = useState(sampleTexts[0].id);
   const [showAllSamples, setShowAllSamples] = useState(false);
   const [customText, setCustomText] = useState('');
   const [customTitle, setCustomTitle] = useState('');
-  const [preparing, setPreparing] = useState(false);
+  const [preparing, setPreparing] = useState(null); // null | 'main' | 'today'（押したボタンに進み具合を出す）
   const [formats, setFormats] = useState(loadFormats);
-  const [weakSkills] = useState(getWeakSkills);
+  const [weakSkills, setWeakSkills] = useState(getWeakSkills);
   const [focusWeak, setFocusWeak] = useState(isFocusEnabled);
+
+  const openRef = useRef(false);
+
+  // 問題の準備中に途中の学習を再開したら、準備が終わっても画面を切り替えない
+  useEffect(() => {
+    openRef.current = true;
+    return () => { openRef.current = false; };
+  }, []);
+  const startIfOpen = (text) => {
+    if (openRef.current) onStart(text);
+  };
+
+  // 学習データを読み込んだら、入力中の文章は残したまま設定だけを読み直す
+  useEffect(() => {
+    setFormats(loadFormats());
+    setWeakSkills(getWeakSkills());
+    setFocusWeak(isFocusEnabled());
+  }, [dataVersion]);
 
   // 1つは必ず残す
   const toggleFormat = (key) => {
@@ -31,7 +50,20 @@ export default function TextSelector({ onStart }) {
     saveFormats(next);
   };
 
-  const handleStart = async () => {
+  const prepareAndStart = async (text, button) => {
+    setPreparing(button);
+    const prepared = await fetchPreparedReading({
+      content: text.content,
+      title: text.title,
+      difficulty: text.level ?? '中学3年生',
+      questionCount: text.questionCount ?? null,
+      leadText: text.leadText ?? null,
+    });
+    setPreparing(null);
+    startIfOpen({ ...text, ...prepared });
+  };
+
+  const handleStart = () => {
     const text = mode === 'sample'
       ? sampleTexts.find((t) => t.id === selectedId)
       : {
@@ -43,16 +75,7 @@ export default function TextSelector({ onStart }) {
       };
     if (mode === 'custom' && !customText.trim()) return;
 
-    setPreparing(true);
-    const prepared = await fetchPreparedReading({
-      content: text.content,
-      title: text.title,
-      difficulty: text.level ?? '中学3年生',
-      questionCount: text.questionCount ?? null,
-      leadText: text.leadText ?? null,
-    });
-    setPreparing(false);
-    onStart({ ...text, ...prepared });
+    prepareAndStart(text, 'main');
   };
 
   // 閉じても、選択中のサンプルは見えるように残す
@@ -62,7 +85,7 @@ export default function TextSelector({ onStart }) {
 
   const canStart = (mode === 'sample' || customText.trim().length > 0) && !preparing;
   const customSentences = customText ? splitSentences(customText) : [];
-  const prepProgress = useSimulatedProgress(preparing);
+  const prepProgress = useSimulatedProgress(preparing !== null);
 
   return (
     <div className="text-selector">
@@ -70,6 +93,14 @@ export default function TextSelector({ onStart }) {
         <h2>テキストを選んでスタート</h2>
         <p>文章を丁寧に読み、設問に答えながら精読力を鍛えましょう。</p>
       </div>
+
+      <TodayPanel
+        startLabel={preparing === 'today' ? `準備しています... ${prepProgress}%` : null}
+        disabled={preparing !== null}
+        onResume={onResume}
+        onOpenReview={onOpenReview}
+        onStartSample={(sample) => prepareAndStart(sample, 'today')}
+      />
 
       <details className="format-settings">
         <summary>
@@ -196,12 +227,12 @@ export default function TextSelector({ onStart }) {
         </div>
       )}
 
-      {mode === 'generate' && <TextGenerator onUseText={onStart} />}
+      {mode === 'generate' && <TextGenerator onUseText={startIfOpen} />}
 
-      {mode === 'aozora' && <AozoraSelector onUseText={onStart} />}
+      {mode === 'aozora' && <AozoraSelector onUseText={startIfOpen} />}
 
       {mode !== 'generate' && mode !== 'aozora' && <button className="btn-primary start-btn" onClick={handleStart} disabled={!canStart}>
-        {preparing ? `問題を準備しています... ${prepProgress}%` : '精読スタート →'}
+        {preparing === 'main' ? `問題を準備しています... ${prepProgress}%` : '精読スタート →'}
       </button>}
 
       {mode !== 'generate' && mode !== 'aozora' && <div className="how-to">

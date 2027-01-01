@@ -5,7 +5,7 @@ import { MultiInput, OrderInput, RadioInput, TrueFalseInput } from './AnswerInpu
 
 const CHOICE_INPUTS = { radio: RadioInput, multi: MultiInput, truefalse: TrueFalseInput, order: OrderInput };
 
-export default function QuestionPanel({ questions, answers, onChange, onSubmit, loading, error, hintUsedIds, onUseHint, onFocusQuestion }) {
+export default function QuestionPanel({ questions, answers, onChange, onSubmit, loading, error, hintUsedIds, onUseHint, unsureIds, onToggleUnsure, onFocusQuestion }) {
   const submitProgress = useSimulatedProgress(loading);
   const [showMissing, setShowMissing] = useState(false);
   const blockRefs = useRef({});
@@ -41,7 +41,12 @@ export default function QuestionPanel({ questions, answers, onChange, onSubmit, 
   return (
     <div className="question-panel">
       <h3>問題</h3>
-      {hasAnyHint && <p className="hint-note">ヒント使用回数は結果画面に表示されます</p>}
+      {(hasAnyHint || onToggleUnsure) && (
+        <div className="hint-note">
+          {hasAnyHint && <p>ヒント使用回数は結果画面に表示されます</p>}
+          {onToggleUnsure && <p>「自信なし」に印を付けた設問は、正解でも復習ノートに入ります</p>}
+        </div>
+      )}
 
       {questions.map((q, index) => (
         <div
@@ -112,6 +117,18 @@ export default function QuestionPanel({ questions, answers, onChange, onSubmit, 
               />
             );
           })()}
+
+          {onToggleUnsure && (
+            <label className="unsure-check">
+              <input
+                type="checkbox"
+                checked={unsureIds.has(q.id)}
+                onChange={() => onToggleUnsure(q.id)}
+                disabled={loading}
+              />
+              自信なし
+            </label>
+          )}
         </div>
       ))}
 

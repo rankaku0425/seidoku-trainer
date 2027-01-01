@@ -1,4 +1,4 @@
-import { QUESTION_FORMATS } from './questionFormats';
+import { QUESTION_FORMATS } from './questionFormats.js';
 
 const STORAGE_KEY = 'seidoku-question-formats';
 const ALL_FORMATS = QUESTION_FORMATS.map((f) => f.key);

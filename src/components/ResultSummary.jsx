@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { saveSession } from '../utils/growthHistory';
-import { addMistakes } from '../utils/reviewNotes';
+import { addReviewNotes, needsReview } from '../utils/reviewNotes';
 import { postJson } from '../utils/api';
 import { formatAnswer, labelAnswer } from '../utils/questionFormats';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
@@ -38,7 +38,7 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
       totalCount: items.length,
       categories,
     });
-    setNotesSaved(addMistakes(text, result));
+    setNotesSaved(addReviewNotes(text, result));
   }, []);
 
   const fetchSummary = async () => {
@@ -62,6 +62,8 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
 
   const items = result.feedbackItems ?? [];
   const correctCount = items.filter((f) => f.correct).length;
+  const mistakeCount = items.length - correctCount;
+  const unsureCount = items.filter((f) => needsReview(f, result.unsureIds)).length - mistakeCount; // 正解だが自信なし
 
   return (
     <div className="result-summary">
@@ -79,7 +81,7 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
           <span className="score-sep">|</span>
           <div className="score-count incorrect">
             <span className="count-mark">×</span>
-            <span className="count-num">{items.length - correctCount}</span>
+            <span className="count-num">{mistakeCount}</span>
             <span className="count-label">不正解</span>
           </div>
         </div>
@@ -99,15 +101,16 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
       <div className="sentence-review-list">
         {items.map((fi, i) => {
           const question = (result.questions ?? []).find((q) => q.id === fi.id);
+          const review = needsReview(fi, result.unsureIds);
           return (
             <div
               key={fi.id}
-              className={`sentence-review-card ${fi.correct ? 'all-correct' : 'has-mistake'}`}
+              className={`sentence-review-card ${review ? 'has-mistake' : 'all-correct'}`}
             >
               <div className="review-header">
                 <span className="review-num">Q{i + 1}</span>
                 <span className="review-status">
-                  {fi.correct ? '正解' : '要復習'}
+                  {!fi.correct ? '要復習' : review ? '正解（自信なし）' : '正解'}
                 </span>
               </div>
               {question && (
@@ -129,10 +132,13 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
         })}
       </div>
 
-      {items.length > correctCount && (
+      {mistakeCount + unsureCount > 0 && (
         notesSaved ? (
           <div className="review-saved-note">
-            <p>間違えた{items.length - correctCount}問を復習ノートに保存しました。明日から復習できます。</p>
+            <p>
+              {[mistakeCount > 0 && `間違えた${mistakeCount}問`, unsureCount > 0 && `自信がなかった${unsureCount}問`].filter(Boolean).join('と、')}
+              を復習ノートに保存しました。明日から復習できます。
+            </p>
             <button className="btn-secondary" onClick={onViewReview}>復習ノートを見る</button>
           </div>
         ) : (

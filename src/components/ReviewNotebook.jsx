@@ -14,9 +14,11 @@ const OUTCOME_MESSAGES = {
   reset: 'もう一度、明日から復習しましょう。',
 };
 
-export default function ReviewNotebook({ onBack }) {
+const byReviewDate = (notes) => [...notes].sort((a, b) => new Date(a.nextReviewAt) - new Date(b.nextReviewAt));
+
+export default function ReviewNotebook({ startDue = false, onBack }) {
   const [notes, setNotes] = useState(loadNotes);
-  const [active, setActive] = useState(null);
+  const [active, setActive] = useState(() => (startDue ? byReviewDate(notes).find(isDue) ?? null : null));
 
   if (active) {
     return (
@@ -30,7 +32,7 @@ export default function ReviewNotebook({ onBack }) {
     );
   }
 
-  const sorted = [...notes].sort((a, b) => new Date(a.nextReviewAt) - new Date(b.nextReviewAt));
+  const sorted = byReviewDate(notes);
   const dueCount = notes.filter(isDue).length;
 
   const handleRemove = (note) => {
@@ -48,7 +50,7 @@ export default function ReviewNotebook({ onBack }) {
 
       {notes.length === 0 ? (
         <p className="dashboard-empty">
-          復習する設問はありません。間違えた設問は、結果画面を開いたときに自動でここへ保存されます。
+          復習する設問はありません。間違えた設問と「自信なし」を付けた設問は、結果画面を開いたときに自動でここへ保存されます。
         </p>
       ) : (
         <>
@@ -65,6 +67,7 @@ export default function ReviewNotebook({ onBack }) {
                     {' · '}{note.title}
                     {note.question.category ? ` · ${getCategoryLabel(note.question.category)}` : ''}
                     {` · ${getFormatLabel(note.question)}`}
+                    {note.unsure ? ' · 自信なし' : ''}
                     {` · ${note.stage}/${REVIEW_INTERVALS.length}回クリア`}
                   </p>
                   <p className="review-item-question">{note.question.question}</p>

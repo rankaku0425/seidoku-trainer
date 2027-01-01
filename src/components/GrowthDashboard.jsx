@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { SKILL_CATEGORIES } from '../data/skillCategories';
 import { loadHistory, aggregateCategoryStats } from '../utils/growthHistory';
 import RadarChart from './RadarChart';
+import DataTransfer from './DataTransfer';
 
-export default function GrowthDashboard({ onBack }) {
-  const history = useMemo(() => loadHistory(), []);
+export default function GrowthDashboard({ onBack, onDataRestored }) {
+  const [history, setHistory] = useState(loadHistory);
 
   const overallStats = useMemo(() => aggregateCategoryStats(history), [history]);
   const pastStats = useMemo(
@@ -96,6 +97,13 @@ export default function GrowthDashboard({ onBack }) {
           </ul>
         </>
       )}
+
+      <DataTransfer
+        onRestored={() => {
+          setHistory(loadHistory());
+          onDataRestored();
+        }}
+      />
     </div>
   );
 }

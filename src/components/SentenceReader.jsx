@@ -5,19 +5,21 @@ import MarkedText, { InlineText } from './MarkedText';
 import StepReader from './StepReader';
 import { stripMarkerSyntax, splitSentences, toSpeechText } from '../utils/textUtils';
 import { postJson } from '../utils/api';
+import { saveDraft } from '../utils/sessionDraft';
 import { useReadAloud } from '../hooks/useReadAloud';
 
-export default function SentenceReader({ text, visible = true, onComplete, onBack }) {
-  const [phase, setPhase] = useState('preview'); // 'preview' | 'question' | 'submitting' | 'feedback'
+export default function SentenceReader({ text, draft = null, visible = true, onComplete, onBack }) {
+  const [phase, setPhase] = useState(draft?.phase ?? 'preview'); // 'preview' | 'question' | 'submitting' | 'feedback'
   const [markedContent] = useState(text.markedContent ?? text.content);
   const [questions] = useState(text.questions ?? []);
   const [annotations] = useState(text.annotations ?? []);
-  const [answers, setAnswers] = useState({});
-  const [feedback, setFeedback] = useState(null);
+  const [answers, setAnswers] = useState(draft?.answers ?? {});
+  const [feedback, setFeedback] = useState(draft?.feedback ?? null);
   const [error, setError] = useState(null);
   const [writingMode, setWritingMode] = useState('horizontal'); // 'horizontal' | 'vertical'
   const [fontSize, setFontSize] = useState('md'); // 'sm' | 'md' | 'lg'
-  const [hintUsedIds, setHintUsedIds] = useState(() => new Set());
+  const [hintUsedIds, setHintUsedIds] = useState(() => new Set(draft?.hintUsedIds));
+  const [unsureIds, setUnsureIds] = useState(() => new Set(draft?.unsureIds)); // 「自信なし」を付けた設問
   const [activeRef, setActiveRef] = useState(null);
   const [evidence, setEvidence] = useState(null);
   const [readingStyle, setReadingStyle] = useState('all'); // 'all' | 'step'
@@ -36,6 +38,11 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
   // 日本語の黙読速度は概ね400〜600字/分とされるため、中間値500字/分で概算する
   const estimatedReadMinutes = Math.max(1, Math.round(text.content.length / 500));
   const readAloud = useReadAloud(speechSentences);
+
+  // 閉じても続きから再開できるように、進むたびに保存する（学習を終えたらAppが消す）
+  useEffect(() => {
+    saveDraft({ text, phase, answers, feedback, hintUsedIds: [...hintUsedIds], unsureIds: [...unsureIds] });
+  }, [text, phase, answers, feedback, hintUsedIds, unsureIds]);
 
   useEffect(() => {
     if (phase !== 'preview' || !visible || readingStyle === 'step') readAloud.stop();
@@ -74,6 +81,14 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
     });
   };
 
+  const handleToggleUnsure = (id) => {
+    setUnsureIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
+
   const handleSubmit = async () => {
     setPhase('submitting');
     setError(null);
@@ -102,6 +117,7 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
       feedbackItems: feedback?.feedbackItems ?? [],
       overallComment: feedback?.overallComment ?? '',
       hintsUsedCount: hintUsedIds.size,
+      unsureIds: [...unsureIds],
     });
   };
 
@@ -240,6 +256,8 @@ export default function SentenceReader({ text, visible = true, onComplete, onBac
                   error={error}
                   hintUsedIds={hintUsedIds}
                   onUseHint={handleUseHint}
+                  unsureIds={unsureIds}
+                  onToggleUnsure={handleToggleUnsure}
                   onFocusQuestion={setActiveRef}
                 />
               )}

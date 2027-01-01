@@ -106,6 +106,29 @@ localStorageの `seidoku-review-notes` に、保存した順の配列で保存�
 | `title`、`source`、`leadText`、`markedContent` | 文章 |
 | `question` | 設問。選択問題には採点で使った正解を入れる |
 | `evidence` | 根拠となる文、または `null` |
+| `unsure` | 正解だが「自信なし」で入った設問なら `true`。以前に保存したものにはない |
+
+## 途中の学習
+
+localStorageの `seidoku-draft` に1件だけ保存します。結果画面へ進むと消えます。
+
+| 項目 | 説明 |
+|---|---|
+| `savedAt` | 保存日時 |
+| `text` | [画面間で受け渡すテキスト](#画面間で受け渡すテキスト) |
+| `phase` | `preview`・`question`・`feedback`。採点中は `question` として保存する |
+| `answers` | 設問の `id` ごとの回答 |
+| `hintUsedIds`、`unsureIds` | ヒントを開いた設問と、「自信なし」を付けた設問の `id` |
+| `feedback` | 採点結果、または `null` |
+
+## 書き出しファイル
+
+| 項目 | 説明 |
+|---|---|
+| `app`、`version` | `seidoku-trainer` と、形式の版（現在は `1`） |
+| `exportedAt` | 書き出した日時 |
+| `history`、`notes` | 成長記録と復習ノートの配列 |
+| `settings` | `formats`（出題形式の配列）と `focusWeak`（苦手なスキルを多めに出題するか） |
 
 ## localStorageの一覧
 
@@ -113,6 +136,7 @@ localStorageの `seidoku-review-notes` に、保存した順の配列で保存�
 |---|---|
 | `seidoku-growth-history` | 成長記録（最新50件） |
 | `seidoku-review-notes` | 復習ノート（最大100問） |
+| `seidoku-draft` | 途中の学習（1件） |
 | `seidoku-question-formats` | 出題形式の設定 |
 | `seidoku-focus-weak-skills` | 苦手なスキルを多めに出題するか（`on`・`off`） |
 | `seidoku-tts-voice` | 音読で選んだ音声の `voiceURI` |

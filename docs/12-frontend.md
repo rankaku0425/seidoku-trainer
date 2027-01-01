@@ -21,6 +21,7 @@ src/
 App
 ├── OnboardingGuide
 ├── TextSelector
+│   ├── TodayPanel
 │   ├── TextGenerator
 │   └── AozoraSelector
 │       └── AozoraFullTextModal
@@ -33,12 +34,14 @@ App
 ├── ResultSummary
 ├── ReviewNotebook（MarkedText・QuestionPanel・FeedbackPanelも使う）
 └── GrowthDashboard
-    └── RadarChart
+    ├── RadarChart
+    └── DataTransfer
 ```
 
 | ファイル | 役割 |
 |---|---|
 | `TextSelector.jsx` | テキスト選択画面。出題の設定と、サンプル・自分で入力のタブも担当 |
+| `TodayPanel.jsx` | 今日やること（途中の学習・復習・おすすめのサンプル） |
 | `TextGenerator.jsx` | AIによる文章生成。SSEの受信と表示 |
 | `AozoraSelector.jsx` | 青空文庫の検索・抜粋設定・プレビュー |
 | `AozoraFullTextModal.jsx` | 全文から抜粋の開始位置を選ぶ |
@@ -47,11 +50,12 @@ App
 | `MarkedText.jsx` | 下線部・空欄・ルビ・根拠の強調を含む本文の表示 |
 | `AnswerInputs.jsx` | 選択・複数選択・内容一致・並べ替えの回答欄 |
 | `ReviewNotebook.jsx` | 復習ノートの一覧と解き直し |
-| `QuestionPanel.jsx` | 設問の表示、回答、ヒント、未回答の確認、文字数カウンター |
+| `QuestionPanel.jsx` | 設問の表示、回答、ヒント、「自信なし」、未回答の確認、文字数カウンター |
 | `FeedbackPanel.jsx` | 採点結果 |
 | `ResultSummary.jsx` | 結果と講評。成長記録と復習ノートへの保存も行う |
 | `GrowthDashboard.jsx` | 成長記録画面 |
 | `RadarChart.jsx` | SVGのレーダーチャート。複数データの重ね描きに対応 |
+| `DataTransfer.jsx` | 学習データの書き出しと読み込み |
 | `OnboardingGuide.jsx` | 使い方ガイド（全5ステップ、練習問題つき） |
 
 使い方ガイドは、閉じるかスキップするまで起動時に表示されます。その後はヘッダーの「使い方」から開けます。
@@ -72,6 +76,9 @@ App
 | `questionSettings.js` | 出題形式の設定の保存 |
 | `weakSkills.js` | 苦手なスキルの判定と、多めに出題する設定の保存 |
 | `reviewNotes.js` | 復習ノートの保存と、復習日の計算 |
+| `sessionDraft.js` | 途中の学習の保存・読み込み・削除 |
+| `todayPlan.js` | 「今日やること」の内容の決定 |
+| `backup.js` | 書き出す内容の作成、ファイルの検証、追加・置き換え |
 | `readingCues.js` | 一文ずつ読むときの着眼点 |
 | `api.js` | JSONをPOSTする共通処理 |
 | `prepareReadingApi.js` | `/api/prepare-reading` の呼び出し。失敗時は予備の設問を返し、例外は投げない |
@@ -88,6 +95,7 @@ App
 ## 変更時の注意
 
 - **出題形式を増やすとき**：`questionFormats.js`（一覧・回答済み・判定・表示）、`lib/prepareQuestions.js`（AIへの指示・例・検証）、`QuestionPanel.jsx` と `AnswerInputs.jsx`（回答欄）を揃え、`test/questions.test.js` にテストを足す
+- **保存するデータの形を変えるとき**：`backup.js` の検証と、`test/storage.test.js` も変更する。以前に書き出したファイルも読めるようにする
 - **カテゴリを変えるとき**：`skillCategories.js` に加えて、`server.js` の設問作成プロンプトも変更する
 - **難易度を変えるとき**：`TextGenerator.jsx` と `AozoraSelector.jsx` の `DIFFICULTY_OPTIONS`、`AozoraSelector.jsx` の `QUESTION_COUNT_BY_DIFFICULTY`、`server.js` の `difficultyGuide` と `diffGuide` を揃える
 - **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプト、`lib/prepareQuestions.js`、`MarkedText.jsx` を揃える

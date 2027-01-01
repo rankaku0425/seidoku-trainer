@@ -1,5 +1,5 @@
-import { SKILL_CATEGORIES } from '../data/skillCategories';
-import { loadHistory } from './growthHistory';
+import { SKILL_CATEGORIES } from '../data/skillCategories.js';
+import { loadHistory } from './growthHistory.js';
 
 const STORAGE_KEY = 'seidoku-focus-weak-skills';
 const RECENT_SESSIONS = 10;

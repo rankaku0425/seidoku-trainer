@@ -3180,3 +3180,100 @@ input[type="checkbox"]:disabled {
 .question-block-missing .q-number {
   background: var(--error);
 }
+
+/* ===== 今日やること・学習データの書き出し ===== */
+.today-panel {
+  background: var(--card);
+  border-top: 2px solid var(--ink);
+  padding: 18px 22px 6px;
+  margin-bottom: 24px;
+}
+
+.today-panel h3 {
+  font-size: 1.05rem;
+  margin-bottom: 8px;
+}
+
+.today-panel ul {
+  list-style: none;
+}
+
+.today-panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.today-info {
+  min-width: 0;
+}
+
+.today-name {
+  font-weight: 700;
+}
+
+.today-detail {
+  color: var(--text-muted);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+
+.today-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.today-actions button {
+  padding: 10px 16px;
+  font-size: .88rem;
+}
+
+.data-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: .9rem;
+}
+
+.data-transfer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.data-transfer-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--tint);
+  padding: 16px;
+}
+
+/* ===== 自信なし ===== */
+.unsure-check {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  min-height: 36px;
+  font-size: .85rem;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .today-panel {
+    padding-inline: 16px;
+  }
+  .today-panel li {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .today-actions button:last-child {
+    flex: 1;
+  }
+}
