@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import QuestionPanel from './QuestionPanel';
 import FeedbackPanel from './FeedbackPanel';
 import MarkedText, { InlineText } from './MarkedText';
+import TextSheet from './TextSheet';
 import StepReader from './StepReader';
 import { stripMarkerSyntax, splitSentences, toSpeechText } from '../utils/textUtils';
 import { postJson } from '../utils/api';
@@ -99,6 +100,7 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
         questions,
         answers,
         leadText: text.leadText ?? null,
+        unsureIds: [...unsureIds],
       });
       if (!res.ok) throw new Error();
       const data = await res.json();
@@ -220,7 +222,7 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
       {phase !== 'preview' && (
         <>
           <div className={`reader-layout ${writingMode === 'vertical' ? 'reader-layout-vertical' : ''}`}>
-            <div className={`text-panel ${writingMode === 'vertical' ? 'text-panel-vertical' : 'text-panel-horizontal'}`}>
+            <TextSheet className={writingMode === 'vertical' ? 'text-panel-vertical' : 'text-panel-horizontal'} evidence={evidence} evidenceRef={evidenceRef}>
               <div className="text-panel-header">
                 <h3>本文</h3>
                 <div className="reader-toolbar">
@@ -243,7 +245,7 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
                   <TextAnnotations annotations={annotations} />
                 </div>
               )}
-            </div>
+            </TextSheet>
 
             <div className="question-panel-wrapper">
               {(phase === 'question' || phase === 'submitting') && (
@@ -268,7 +270,6 @@ export default function SentenceReader({ text, draft = null, visible = true, onC
                   feedback={feedback}
                   activeEvidence={evidence}
                   onShowEvidence={setEvidence}
-                  evidenceRef={evidenceRef}
                   onComplete={handleComplete}
                 />
               )}

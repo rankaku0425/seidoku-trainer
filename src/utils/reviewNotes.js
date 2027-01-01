@@ -65,6 +65,7 @@ export function addReviewNotes(text, result) {
       // 選択問題の正解は採点時に決まることがあるため、採点で使った正解を残す
       question: question.type === 'radio' ? { ...question, correctAnswer: fi.actual } : question,
       evidence: fi.evidence ?? null,
+      optionNotes: fi.optionNotes ?? null,
       unsure: fi.correct === true, // 正解だが自信がなかった設問
     }];
   });

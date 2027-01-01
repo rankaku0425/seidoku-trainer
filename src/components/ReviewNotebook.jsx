@@ -5,6 +5,8 @@ import MarkedText from './MarkedText';
 import { postJson } from '../utils/api';
 import { loadNotes, isDue, recordReview, removeNote, REVIEW_INTERVALS } from '../utils/reviewNotes';
 import { formatAnswer, getFormatLabel, gradeAnswer, isAutoGraded } from '../utils/questionFormats';
+import { getMistakeCauses } from '../utils/mistakes';
+import TextSheet from './TextSheet';
 import { getCategoryLabel } from '../data/skillCategories';
 
 const OUTCOME_MESSAGES = {
@@ -108,6 +110,8 @@ function ReviewSession({ note, onClose }) {
         correct,
         actual: formatAnswer(question, question.correctAnswer),
         evidence: note.evidence,
+        optionNotes: note.optionNotes ?? null,
+        causes: correct ? [] : getMistakeCauses(question, answers[question.id], note.optionNotes),
         comment: correct ? '正しく答えられました。' : '根拠となる箇所を、本文でもう一度確かめてみましょう。',
       };
     }
@@ -141,7 +145,7 @@ function ReviewSession({ note, onClose }) {
   return (
     <div className="sentence-reader">
       <div className="reader-layout">
-        <div className="text-panel text-panel-horizontal">
+        <TextSheet className="text-panel-horizontal" evidence={evidence} evidenceRef={evidenceRef}>
           <div className="text-panel-header"><h3>{note.title}</h3></div>
           <div className="full-text marked-text">
             {note.leadText && <p className="lead-text">{note.leadText}</p>}
@@ -154,7 +158,7 @@ function ReviewSession({ note, onClose }) {
               evidenceRef={evidenceRef}
             />
           </div>
-        </div>
+        </TextSheet>
         <div className="question-panel-wrapper">
           {feedback ? (
             <FeedbackPanel
@@ -163,7 +167,6 @@ function ReviewSession({ note, onClose }) {
               feedback={feedback}
               activeEvidence={evidence}
               onShowEvidence={setEvidence}
-              evidenceRef={evidenceRef}
               onComplete={onClose}
               completeLabel="復習ノートに戻る"
             />

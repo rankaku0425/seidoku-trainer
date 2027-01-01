@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { finalizePreparedReading, buildFormatInstructions, buildFormatExamples } from './lib/prepareQuestions.js';
 import { QUESTION_FORMATS, formatAnswer, gradeAnswer, isAutoGraded } from './src/utils/questionFormats.js';
+import { MISTAKE_CAUSES, getCause, getMistakeCauses, hasOptionNotes, normalizeOptionNotes } from './src/utils/mistakes.js';
 import { BLANK_PATTERN, toPlainText } from './src/utils/textUtils.js';
 import { SKILL_CATEGORIES } from './src/data/skillCategories.js';
 
@@ -539,7 +540,7 @@ function stripOptionDecoration(text) {
 
 // 全文を通したフィードバック生成
 app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
-  const { content, title, questions, answers, leadText } = req.body;
+  const { content, title, questions, answers, leadText, unsureIds } = req.body;
   if (!Array.isArray(questions)) return res.status(400).json({ error: '設問の形式が正しくありません' });
 
   // AIには空欄に入る語句も見せ、解説や根拠を正しく書けるようにする
@@ -560,20 +561,21 @@ app.post('/api/feedback', aiLimiter, asyncRoute(async (req, res) => {
         const correctAnswer = q.type === 'radio' && !q.options.includes(q.correctAnswer)
           ? await resolveCorrectOption(q, title, promptContent, leadText)
           : q.correctAnswer;
-        return [q.id, {
-          correct: gradeAnswer({ ...q, correctAnswer }, answers?.[q.id]),
-          actual: formatAnswer(q, correctAnswer),
-        }];
+        const correct = gradeAnswer({ ...q, correctAnswer }, answers?.[q.id]);
+        // 選択肢ごとの理由は、間違えたか自信がなかった設問だけ作る（復習でも使う）
+        const needsNotes = hasOptionNotes(q) && (!correct || (Array.isArray(unsureIds) && unsureIds.includes(q.id)));
+        return [q.id, { correct, correctAnswer, actual: formatAnswer(q, correctAnswer), needsNotes }];
       })
     ));
 
     const answersText = questions.map((q, i) => {
       if (isAutoGraded(q)) {
-        const { correct, actual } = autoResults[q.id];
+        const { correct, actual, needsNotes } = autoResults[q.id];
+        const request = needsNotes ? '\n   [この設問はoptionNotesを書くこと]' : !correct ? '\n   [この設問はcauseを書くこと]' : '';
         return `Q${i + 1}（id: ${q.id}・判定済み）. ${q.question}
 ${q.options ? `   選択肢・項目:\n${formatOptions(q.options)}\n` : ''}   正解: 「${actual}」
    回答: 「${formatAnswer(q, answers?.[q.id]) || '（未回答）'}」
-   [判定: ${correct ? '正解' : '不正解'}（確定済み。変更しないこと）]`;
+   [判定: ${correct ? '正解' : '不正解'}（確定済み。変更しないこと）]${request}`;
       }
       const check = charChecks[q.id];
       let note = '';
@@ -601,6 +603,11 @@ ${answersText}
 ・下線部に関する問いは、文脈から意味を正しく読み取れているか評価する
 ・「判定済み」の問題は正解と判定が確定している。correctには判定を、actualには正解をそのまま書き、commentはその判定と正解に沿って、本文を根拠に説明する。別の答えを正解とするような説明はしないこと
 ・各問いへのコメントは励ましを含む1文で
+・optionNotesは「optionNotesを書くこと」とある設問だけに書く。正解以外のすべての選択肢について、number（選択肢の番号）・cause（違う理由の分類）・reason（本文のどこと、どう違うのか。40字以内）を書く。○×を付ける設問では、○の文も含めてすべての文について、本文のどこから○または×と分かるのかを書く
+・optionNotesを書いた設問のcommentでは、同じ説明を繰り返さず、正解にたどり着くための読み方を書くこと
+・causeは「causeを書くこと」とある設問と、誤答とした記述問題だけに、間違いの原因を1つ書く。それ以外はnullにすること
+・causeは必ず次のいずれかにすること
+${MISTAKE_CAUSES.map((c) => `   - "${c.key}"（${c.label}）: ${c.guide}`).join('\n')}
 ・evidenceには、正解の根拠となる箇所を文章本文から1文だけ、一字一句そのまま書き写すこと。【①】などの記号と《》のふりがなは除くこと。特定の1文に絞れない問い（文章全体の要旨など）はnullにすること
 ・文字数条件が指定されている設問のactual（模範解答）は、必ずその条件の文字数に収まるように書くこと。条件を無視して長い/短い模範解答を書かないこと
 
@@ -612,7 +619,9 @@ ${answersText}
       "correct": true,
       "actual": "正解の答え（または正解の方向性）",
       "evidence": "根拠となる本文の1文（絞れない場合はnull）",
-      "comment": "この問いについての短いコメント（1文）"
+      "comment": "この問いについての短いコメント（1文）",
+      "cause": null,
+      "optionNotes": [{ "number": 2, "cause": "overstated", "reason": "本文は「多くの場合」と述べており、「すべて」とは言っていない。" }]
     }
   ],
   "overallComment": "全体的な励ましとアドバイス（1〜2文）"
@@ -638,7 +647,7 @@ ${answersText}
       const item = itemById.get(q.id);
 
       if (isAutoGraded(q)) {
-        const { correct, actual } = autoResults[q.id];
+        const { correct, correctAnswer, actual, needsNotes } = autoResults[q.id];
         // AIが別の判定をしていた場合、コメントも矛盾している可能性が高いため差し替える
         // （複数の項目からなる正解は書き方が揺れるため、正解の文字列は1つだけの形式で比べる）
         const sameAnswer = Array.isArray(q.correctAnswer) || stripOptionDecoration(item?.actual) === stripOptionDecoration(actual);
@@ -647,19 +656,28 @@ ${answersText}
           ? item.comment
           : correct ? '正解です。本文の内容を正しく読み取れています。'
           : '模範解答と本文を見比べて、根拠となる箇所を確かめてみましょう。';
-        // 食い違った応答の根拠は、別の答えの根拠である可能性があるため使わない
+        // 食い違った応答の根拠や理由は、別の答えのものである可能性があるため使わない
         const evidence = consistent ? verifyEvidence(item.evidence, content) : null;
-        return { id: q.id, correct, actual, comment, evidence };
+        const optionNotes = consistent && needsNotes ? normalizeOptionNotes(q, correctAnswer, item.optionNotes) : null;
+        const causes = correct ? [] : getMistakeCauses({ ...q, correctAnswer }, answers?.[q.id], optionNotes, consistent ? item.cause : null);
+        return { id: q.id, correct, actual, comment, evidence, optionNotes, causes };
       }
 
       if (!item) return null;
-      let result = { ...item, evidence: verifyEvidence(item.evidence, content) };
+      const { cause, ...rest } = item;
+      let result = {
+        ...rest,
+        evidence: verifyEvidence(item.evidence, content),
+        optionNotes: null,
+        causes: item.correct ? [] : getMistakeCauses(q, null, null, cause),
+      };
 
       const userCheck = charChecks[item.id];
       if (userCheck && !userCheck.ok) {
         result = {
           ...result,
           correct: false,
+          causes: ['condition'],
           comment: `文字数指定（${userCheck.label}）を満たしていません。あなたの回答は${userCheck.len}字でした。文字数を調整して書き直してみましょう。`,
         };
       }
@@ -691,7 +709,8 @@ app.post('/api/summary', aiLimiter, asyncRoute(async (req, res) => {
 
   const questionLog = (result.questions ?? []).map((q, i) => {
     const fi = (result.feedbackItems ?? []).find((f) => f.id === q.id);
-    return `Q${i + 1}. ${q.question}\n   回答: 「${formatAnswer(q, result.answers?.[q.id]) || 'なし'}」 / 正解: 「${fi?.actual || '—'}」 / ${fi?.correct ? '○' : '×'}\n   コメント: ${fi?.comment || '—'}`;
+    const causes = (Array.isArray(fi?.causes) ? fi.causes : []).map((c) => getCause(c)?.label).filter(Boolean).join('、');
+    return `Q${i + 1}. ${q.question}\n   回答: 「${formatAnswer(q, result.answers?.[q.id]) || 'なし'}」 / 正解: 「${fi?.actual || '—'}」 / ${fi?.correct ? '○' : `×${causes ? `（原因: ${causes}）` : ''}`}\n   コメント: ${fi?.comment || '—'}`;
   }).join('\n\n');
 
   const prompt = `以下は生徒が「${title}」という文章全体を精読した結果です。

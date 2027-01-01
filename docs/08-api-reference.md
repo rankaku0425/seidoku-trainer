@@ -102,17 +102,19 @@
 | `title`、`leadText` | タイトルとリード文 |
 | `questions` | 設問の配列。`prepare-reading` が返したものをそのまま送る |
 | `answers` | 設問IDをキー、回答を値とするオブジェクト。値の形式は[データ形式](11-data-formats.md#形式ごとのデータ)を参照 |
+| `unsureIds` | 「自信なし」を付けた設問IDの配列（省略可）。正解でも `optionNotes` を作る |
 
 ```json
 {
   "feedbackItems": [
-    { "id": "q1", "correct": true, "actual": "模範解答", "comment": "コメント", "evidence": "根拠となる文、またはnull" }
+    { "id": "q1", "correct": true, "actual": "模範解答", "comment": "コメント", "evidence": "根拠となる文、またはnull", "optionNotes": null, "causes": [] }
   ],
   "overallComment": "全体コメント"
 }
 ```
 
 記述以外の `correct` と `actual` は、設問の `correctAnswer` からプログラムで決まります。複数の項目からなる正解は、改行区切りの文字列になります。
+`optionNotes` は選択肢ごとの違う理由、`causes` は間違いの原因のキーの配列です（[データ形式](11-data-formats.md#間違いの理由と原因)）。
 `evidence` は本文にあることを確認済みで、記法と空白を除いた文字列です。
 
 ## POST /api/summary

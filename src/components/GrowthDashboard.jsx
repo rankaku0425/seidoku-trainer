@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react';
 import { SKILL_CATEGORIES } from '../data/skillCategories';
 import { loadHistory, aggregateCategoryStats } from '../utils/growthHistory';
+import { countCauses } from '../utils/mistakes';
 import RadarChart from './RadarChart';
 import DataTransfer from './DataTransfer';
+
+// 今の傾向が分かるよう、間違いの原因は最近の記録だけで数える
+const RECENT_SESSIONS = 10;
 
 export default function GrowthDashboard({ onBack, onDataRestored }) {
   const [history, setHistory] = useState(loadHistory);
@@ -31,6 +35,8 @@ export default function GrowthDashboard({ onBack, onDataRestored }) {
       values: SKILL_CATEGORIES.map((c) => latestStats?.[c.key] ?? overallStats[c.key] ?? 0),
     },
   ];
+
+  const causes = useMemo(() => countCauses(history.slice(-RECENT_SESSIONS)), [history]);
 
   const hasData = history.length > 0;
 
@@ -80,6 +86,26 @@ export default function GrowthDashboard({ onBack, onDataRestored }) {
               );
             })}
           </div>
+
+          {causes.length > 0 && (
+            <>
+              <h3 className="dashboard-history-title">間違いの傾向（直近{RECENT_SESSIONS}回）</h3>
+              <p className="cause-advice">
+                最も多いのは「{causes[0].label}」です。{causes[0].advice}
+              </p>
+              <div className="dashboard-category-list cause-list">
+                {causes.map((c) => (
+                  <div key={c.key} className="category-row">
+                    <span className="category-name">{c.label}</span>
+                    <div className="category-bar-track">
+                      <div className="category-bar-fill" style={{ width: `${(c.count / causes[0].count) * 100}%` }} />
+                    </div>
+                    <span className="category-rate">{c.count}回</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
           <h3 className="dashboard-history-title">学習履歴</h3>
           <ul className="dashboard-history-list">

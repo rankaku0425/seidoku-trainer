@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { saveSession } from '../utils/growthHistory';
 import { addReviewNotes, needsReview } from '../utils/reviewNotes';
+import MistakeNotes from './MistakeNotes';
 import { postJson } from '../utils/api';
 import { formatAnswer, labelAnswer } from '../utils/questionFormats';
 import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
@@ -24,12 +25,14 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
     const items = result.feedbackItems ?? [];
     const questions = result.questions ?? [];
     const categories = {};
+    const causes = {};
     items.forEach((fi) => {
       const q = questions.find((qq) => qq.id === fi.id);
       const key = q?.category ?? 'main_idea';
       if (!categories[key]) categories[key] = { correct: 0, total: 0 };
       categories[key].total += 1;
       if (fi.correct) categories[key].correct += 1;
+      (fi.causes ?? []).forEach((c) => { causes[c] = (causes[c] ?? 0) + 1; });
     });
 
     saveSession({
@@ -37,6 +40,7 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
       correctCount: items.filter((f) => f.correct).length,
       totalCount: items.length,
       categories,
+      causes,
     });
     setNotesSaved(addReviewNotes(text, result));
   }, []);
@@ -124,6 +128,7 @@ export default function ResultSummary({ text, result, onRestart, onRetry, onView
                   <span className="feedback-model-answer">{labelAnswer('模範解答', fi.actual)}</span>
                 )}
               </div>
+              <MistakeNotes question={question} answer={result.answers?.[fi.id]} item={fi} />
               {fi.comment && (
                 <p className="feedback-comment">{fi.comment}</p>
               )}

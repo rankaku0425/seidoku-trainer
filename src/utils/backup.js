@@ -17,6 +17,7 @@ function isValidSession(s) {
   return isObject(s) && isString(s.id) && isDate(s.date) && isString(s.title)
     && isCount(s.correctCount) && isCount(s.totalCount)
     && isObject(s.categories)
+    && isOptional(s.causes, (c) => isObject(c) && Object.values(c).every(isCount))
     && Object.values(s.categories).every((c) => isObject(c) && isCount(c.correct) && isCount(c.total));
 }
 
@@ -44,7 +45,9 @@ function isValidNote(n) {
     && isCount(n.stage) && n.stage < REVIEW_INTERVALS.length
     && isString(n.title) && isString(n.markedContent)
     && [n.leadText, n.evidence, n.source].every((v) => isOptional(v, isString))
-    && isValidQuestion(n.question);
+    && isValidQuestion(n.question)
+    && isOptional(n.optionNotes, (notes) => Array.isArray(notes)
+      && notes.every((o) => isOptional(o, (v) => isObject(v) && isString(v.cause) && isString(v.reason))));
 }
 
 export function createBackup() {

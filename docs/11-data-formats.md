@@ -54,6 +54,16 @@ AIが本文に埋め込む記法は3種類です。解析は [`src/utils/textUti
 | `extract` | 抜き出し | なし | 本文の語句 | 文字列 |
 | `text` | 記述 | なし | なし | 文字列 |
 
+## 間違いの理由と原因
+
+採点結果の `optionNotes` は、`options` と同じ並びの配列です。正解の選択肢や、理由が得られなかったものは `null` になります。理由がない設問では全体が `null` です。
+
+```json
+[{ "cause": "overstated", "reason": "本文は「多くの場合」と述べている。" }, null, null]
+```
+
+`cause` のキーは `missed`・`overstated`・`unfounded`・`reversed`・`reference`・`vocabulary`・`partial`・`condition` です（[意味](07-result-and-growth.md#間違いの傾向)）。
+
 ## 語句の説明
 
 ```json
@@ -87,12 +97,13 @@ localStorageの `seidoku-growth-history` に、古い順の配列で保存しま
     "categories": {
       "main_idea": { "correct": 1, "total": 1 },
       "structure": { "correct": 0, "total": 1 }
-    }
+    },
+    "causes": { "reversed": 1 }
   }
 ]
 ```
 
-カテゴリのない設問は `main_idea` として集計します。
+カテゴリのない設問は `main_idea` として集計します。`causes` は原因ごとの回数で、以前の記録にはありません。
 
 ## 復習ノート
 
@@ -106,6 +117,7 @@ localStorageの `seidoku-review-notes` に、保存した順の配列で保存�
 | `title`、`source`、`leadText`、`markedContent` | 文章 |
 | `question` | 設問。選択問題には採点で使った正解を入れる |
 | `evidence` | 根拠となる文、または `null` |
+| `optionNotes` | 選択肢が違う理由、または `null`。以前に保存したものにはない |
 | `unsure` | 正解だが「自信なし」で入った設問なら `true`。以前に保存したものにはない |
 
 ## 途中の学習

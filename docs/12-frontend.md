@@ -27,12 +27,14 @@ App
 │       └── AozoraFullTextModal
 ├── SentenceReader
 │   ├── StepReader
+│   ├── TextSheet
 │   ├── MarkedText
 │   ├── QuestionPanel
 │   │   └── AnswerInputs
 │   └── FeedbackPanel
-├── ResultSummary
-├── ReviewNotebook（MarkedText・QuestionPanel・FeedbackPanelも使う）
+│       └── MistakeNotes
+├── ResultSummary（MistakeNotesも使う）
+├── ReviewNotebook（TextSheet・MarkedText・QuestionPanel・FeedbackPanelも使う）
 └── GrowthDashboard
     ├── RadarChart
     └── DataTransfer
@@ -47,11 +49,13 @@ App
 | `AozoraFullTextModal.jsx` | 全文から抜粋の開始位置を選ぶ |
 | `SentenceReader.jsx` | 精読画面。縦書き・文字サイズ・音読の操作欄と語句の説明も含む |
 | `StepReader.jsx` | 一文ずつ読む表示と着眼点 |
+| `TextSheet.jsx` | 本文のパネル。狭い画面では、設問の位置のまま本文を開ける |
 | `MarkedText.jsx` | 下線部・空欄・ルビ・根拠の強調を含む本文の表示 |
 | `AnswerInputs.jsx` | 選択・複数選択・内容一致・並べ替えの回答欄 |
 | `ReviewNotebook.jsx` | 復習ノートの一覧と解き直し |
 | `QuestionPanel.jsx` | 設問の表示、回答、ヒント、「自信なし」、未回答の確認、文字数カウンター |
 | `FeedbackPanel.jsx` | 採点結果 |
+| `MistakeNotes.jsx` | 間違えた理由と原因 |
 | `ResultSummary.jsx` | 結果と講評。成長記録と復習ノートへの保存も行う |
 | `GrowthDashboard.jsx` | 成長記録画面 |
 | `RadarChart.jsx` | SVGのレーダーチャート。複数データの重ね描きに対応 |
@@ -73,6 +77,7 @@ App
 |---|---|
 | `textUtils.js` | 文の分割、下線部・ルビ記法の解析（[データ形式](11-data-formats.md#本文の記法)） |
 | `questionFormats.js` | 出題形式の一覧、回答済みの判定、正誤の判定、表示用の文字列（サーバーと共用） |
+| `mistakes.js` | 間違いの原因の一覧、選択肢ごとの理由の検証、集計（サーバーと共用） |
 | `questionSettings.js` | 出題形式の設定の保存 |
 | `weakSkills.js` | 苦手なスキルの判定と、多めに出題する設定の保存 |
 | `reviewNotes.js` | 復習ノートの保存と、復習日の計算 |
@@ -96,6 +101,7 @@ App
 
 - **出題形式を増やすとき**：`questionFormats.js`（一覧・回答済み・判定・表示）、`lib/prepareQuestions.js`（AIへの指示・例・検証）、`QuestionPanel.jsx` と `AnswerInputs.jsx`（回答欄）を揃え、`test/questions.test.js` にテストを足す
 - **保存するデータの形を変えるとき**：`backup.js` の検証と、`test/storage.test.js` も変更する。以前に書き出したファイルも読めるようにする
+- **間違いの原因を変えるとき**：`mistakes.js` の一覧だけを変える。採点のプロンプトにも反映される。保存済みの記録で使われているキーは変えない
 - **カテゴリを変えるとき**：`skillCategories.js` に加えて、`server.js` の設問作成プロンプトも変更する
 - **難易度を変えるとき**：`TextGenerator.jsx` と `AozoraSelector.jsx` の `DIFFICULTY_OPTIONS`、`AozoraSelector.jsx` の `QUESTION_COUNT_BY_DIFFICULTY`、`server.js` の `difficultyGuide` と `diffGuide` を揃える
 - **記法を変えるとき**：`textUtils.js` と、`server.js` のプロンプト、`lib/prepareQuestions.js`、`MarkedText.jsx` を揃える

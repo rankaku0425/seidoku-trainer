@@ -21,9 +21,9 @@ beforeEach(() => { store = {}; failKey = null; });
 
 const Q = (id, question = id) => ({ id, type: 'radio', question, options: ['あ', 'い'], category: 'structure' });
 const TEXT = { title: '文章', content: '本文。', sentences: ['本文。'], questions: [Q('q1'), Q('q2'), Q('q3')] };
-const item = (id, correct) => ({ id, correct, actual: 'あ', evidence: null });
+const item = (id, correct) => ({ id, correct, actual: 'あ', evidence: null, optionNotes: [null, { cause: 'missed', reason: '理由' }] });
 const study = (title = '文章') => {
-  saveSession({ title, correctCount: 1, totalCount: 2, categories: { structure: { correct: 1, total: 2 } } });
+  saveSession({ title, correctCount: 1, totalCount: 2, categories: { structure: { correct: 1, total: 2 } }, causes: { missed: 1 } });
   addReviewNotes({ ...TEXT, title }, { questions: TEXT.questions, feedbackItems: [item('q1', false)] });
 };
 const reload = () => parseBackup(JSON.stringify(createBackup()));

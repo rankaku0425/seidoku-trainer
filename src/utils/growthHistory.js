@@ -3,7 +3,7 @@ import { SKILL_CATEGORIES } from '../data/skillCategories.js';
 const STORAGE_KEY = 'seidoku-growth-history';
 const MAX_SESSIONS = 50;
 
-// { id, date, title, correctCount, totalCount, categories: { [key]: { correct, total } } }
+// { id, date, title, correctCount, totalCount, categories: { [key]: { correct, total } }, causes: { [key]: 件数 } }
 export function loadHistory() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
