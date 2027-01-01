@@ -335,6 +335,41 @@ body {
   color: var(--text);
 }
 
+.format-settings + .mode-tabs {
+  margin-top: 10px;
+}
+
+/* サンプルの「すべて表示」。三角は開閉の向きを示す */
+.sample-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: 700 0.92rem var(--mono);
+  cursor: pointer;
+}
+
+.sample-toggle::after {
+  content: "";
+  width: 12px;
+  height: 7px;
+  background: var(--primary);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.sample-toggle[aria-expanded="true"]::after {
+  transform: rotate(180deg);
+}
+
+.sample-toggle:hover {
+  background: var(--tint);
+}
+
 .custom-input {
   display: flex;
   flex-direction: column;

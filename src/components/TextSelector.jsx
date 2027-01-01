@@ -9,9 +9,13 @@ import { useSimulatedProgress } from '../hooks/useSimulatedProgress';
 import TextGenerator from './TextGenerator';
 import AozoraSelector from './AozoraSelector';
 
+// 最初に表示するサンプルの本数
+const INITIAL_SAMPLE_COUNT = 3;
+
 export default function TextSelector({ onStart }) {
   const [mode, setMode] = useState('sample');
   const [selectedId, setSelectedId] = useState(sampleTexts[0].id);
+  const [showAllSamples, setShowAllSamples] = useState(false);
   const [customText, setCustomText] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [preparing, setPreparing] = useState(false);
@@ -50,6 +54,11 @@ export default function TextSelector({ onStart }) {
     setPreparing(false);
     onStart({ ...text, ...prepared });
   };
+
+  // 閉じても、選択中のサンプルは見えるように残す
+  const visibleSamples = showAllSamples
+    ? sampleTexts
+    : sampleTexts.filter((t, i) => i < INITIAL_SAMPLE_COUNT || t.id === selectedId);
 
   const canStart = (mode === 'sample' || customText.trim().length > 0) && !preparing;
   const customSentences = customText ? splitSentences(customText) : [];
@@ -130,7 +139,7 @@ export default function TextSelector({ onStart }) {
 
       {mode === 'sample' && (
         <div className="sample-list">
-          {sampleTexts.map((text) => (
+          {visibleSamples.map((text) => (
             <label
               key={text.id}
               className={`sample-card ${selectedId === text.id ? 'selected' : ''}`}
@@ -152,6 +161,14 @@ export default function TextSelector({ onStart }) {
               </div>
             </label>
           ))}
+          <button
+            type="button"
+            className="sample-toggle"
+            aria-expanded={showAllSamples}
+            onClick={() => setShowAllSamples(!showAllSamples)}
+          >
+            {showAllSamples ? '閉じる' : `すべて表示（全${sampleTexts.length}本）`}
+          </button>
         </div>
       )}
 
