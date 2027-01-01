@@ -21,12 +21,12 @@ export default function GrowthDashboard({ onBack }) {
   const datasets = [
     {
       label: 'これまでの平均',
-      color: '#8c7b6e',
+      color: '#16324a',
       values: SKILL_CATEGORIES.map((c) => pastStats[c.key] ?? 0),
     },
     {
       label: '直近の学習',
-      color: '#c0392b',
+      color: '#e2622c',
       values: SKILL_CATEGORIES.map((c) => latestStats?.[c.key] ?? overallStats[c.key] ?? 0),
     },
   ];

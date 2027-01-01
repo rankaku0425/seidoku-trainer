@@ -19,7 +19,9 @@ export default function RadarChart({ axes, datasets, size = 280 }) {
   const labelPointFor = (index) => {
     const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
     const r = radius + 22;
-    return [center + r * Math.cos(angle), center + r * Math.sin(angle)];
+    // 左右のラベルは横に長く図形に重なるため、上下に逃がす
+    const shift = Math.abs(Math.cos(angle)) > 0.1 ? Math.sign(Math.sin(angle)) * 14 : 0;
+    return [center + r * Math.cos(angle), center + r * Math.sin(angle) + shift];
   };
 
   return (
